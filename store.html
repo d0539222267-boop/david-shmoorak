@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>מכירות רגילות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#2098C9">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root{
+    --bg:#FAF7F2;--surface:#FFFFFF;--ink:#1E2A38;--muted:#6B7280;
+    --accent:#D9A441;--accent-dark:#B8842E;--route:#3B6255;--route-light:#E4EEE9;
+    --danger:#C1544C;--border:#E5DFD3;--new-badge:#3E6FA8;--new-badge-light:#E6EEF7;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Heebo',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;}
+  .app{max-width:760px;margin:0 auto;padding:16px;padding-bottom:80px;}
+  header.top{display:flex;flex-direction:column;gap:2px;padding:14px 4px 18px;}
+  header.top h1{font-size:22px;font-weight:800;margin:0;letter-spacing:-0.2px;}
+  header.top p{margin:0;color:var(--muted);font-size:13px;}
+  .tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:16px;}
+  .tab{text-align:center;padding:9px 6px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none;transition:all .15s ease;}
+  .tab.active{background:var(--ink);color:#fff;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;}
+  .stats-row{display:flex;gap:10px;margin-bottom:16px;}
+  .stat{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 10px;text-align:center;}
+  .stat .num{font-size:20px;font-weight:800;color:var(--ink);}
+  .stat .lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px;}
+  .field{margin-bottom:14px;}
+  input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--border);font-family:'Heebo',sans-serif;font-size:15px;background:#fff;color:var(--ink);}
+  textarea{resize:vertical;}
+  input:focus,select:focus{outline:none;border-color:var(--accent);}
+  .row2{display:flex;gap:10px;}
+  .row2>div{flex:1;}
+  button{font-family:'Heebo',sans-serif;cursor:pointer;border:none;border-radius:10px;font-weight:700;font-size:15px;padding:12px 16px;}
+  .btn-primary{background:var(--accent);color:#2A1F0A;width:100%;}
+  .btn-primary:active{background:var(--accent-dark);}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+  .btn-danger-text{background:transparent;color:var(--danger);font-size:13px;padding:6px 10px;}
+  .btn-ship{background:var(--route-light);color:var(--route);font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;width:auto;margin-top:10px;margin-inline-end:8px;}
+  .btn-pack{background:var(--new-badge-light);color:var(--new-badge);font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;width:auto;margin-top:10px;}
+  .search{margin-bottom:14px;}
+
+  .animal-item{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;background:#fdfcfa;}
+  .animal-row{display:flex;gap:8px;align-items:center;}
+  .animal-row select{flex:2;}
+  .animal-row input{flex:1;}
+  .remove-animal-btn{background:transparent;border:1px solid var(--border);color:var(--muted);width:38px;height:38px;padding:0;border-radius:10px;font-size:16px;flex-shrink:0;}
+  .info-btn{background:var(--new-badge-light);border:1px solid var(--new-badge-light);color:var(--new-badge);width:38px;height:38px;padding:0;border-radius:10px;font-size:16px;flex-shrink:0;}
+  .animalColorSelect{margin-top:8px;}
+  .row-price{font-size:12.5px;color:var(--accent-dark);font-weight:700;margin-top:6px;text-align:left;}
+  .add-animal{font-size:13.5px;font-weight:700;color:var(--accent-dark);cursor:pointer;display:inline-block;margin-top:2px;}
+
+  .pair-option{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13.5px;font-weight:500;color:var(--ink);background:var(--new-badge-light);padding:9px 12px;border-radius:10px;flex-wrap:wrap;}
+  .pair-option input[type=checkbox]{width:auto;}
+  .cage-toggle{display:flex;gap:6px;margin-top:6px;width:100%;}
+  .cage-toggle button{flex:1;padding:6px 8px;font-size:12.5px;font-weight:600;border-radius:8px;background:#fff;border:1.5px solid var(--border);color:var(--muted);width:auto;}
+  .cage-toggle button.active{background:var(--new-badge);color:#fff;border-color:var(--new-badge);}
+
+  .total-price-box{background:var(--route-light);color:var(--route);border-radius:12px;padding:12px 14px;text-align:center;font-weight:800;font-size:16px;margin-bottom:14px;}
+
+  .route-list{position:relative;padding-inline-start:22px;}
+  .route-list::before{content:"";position:absolute;top:8px;bottom:8px;right:9px;width:2px;background:var(--route-light);}
+  .city-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px;}
+  .city-card::before{content:"";position:absolute;top:20px;right:-22px;width:11px;height:11px;border-radius:50%;background:var(--route);border:2px solid var(--bg);}
+  .city-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:4px;}
+  .city-name-wrap{display:flex;align-items:center;gap:8px;}
+  .city-name{font-size:17px;font-weight:800;}
+  .city-last{font-size:12px;color:var(--muted);}
+  .badge-new{background:var(--new-badge-light);color:var(--new-badge);font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;}
+  .city-breakdown{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+  .chip{background:var(--route-light);color:var(--route);font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:20px;}
+  .city-totals{font-size:13px;color:var(--muted);}
+  .toggle-orders{font-size:13px;color:var(--accent-dark);font-weight:600;margin-top:8px;cursor:pointer;}
+  .city-orders{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;display:none;}
+  .city-orders.open{display:block;}
+
+  .order-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);}
+  .order-row:last-child{border-bottom:none;}
+  .order-main{font-size:14.5px;font-weight:600;}
+  .order-sub{font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .order-actions{display:flex;gap:4px;flex-shrink:0;}
+  .icon-btn{background:transparent;border:none;font-size:16px;padding:4px 6px;color:var(--muted);}
+
+  .empty{text-align:center;padding:40px 10px;color:var(--muted);}
+  .empty .big{font-size:34px;margin-bottom:8px;}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:opacity .25s ease;pointer-events:none;z-index:50;}
+  .toast.show{opacity:1;}
+
+  .err{color:var(--danger);font-size:12px;margin-top:5px;font-weight:600;}
+  .cancelled{opacity:0.5;}
+  .cancelled .order-main, .cancelled .order-sub{text-decoration:line-through;}
+  .badge-cancelled{background:var(--danger);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-inline-start:6px;text-decoration:none;display:inline-block;}
+  .badge-shipped{background:var(--route);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-inline-start:6px;text-decoration:none;display:inline-block;}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(30,42,56,0.45);z-index:200;align-items:center;justify-content:center;padding:20px;}
+  .modal-overlay.open{display:flex;}
+  /* the confirm ("are you sure?") dialog can be triggered from inside another already-open
+     modal (e.g. admin panel) - it must always render above every other modal, regardless of
+     DOM order, or it ends up hidden behind whatever opened it and becomes unusable. */
+  #confirmModal{z-index:400;}
+  .modal-box{background:#fff;border-radius:16px;padding:22px;max-width:340px;width:100%;text-align:center;max-height:80vh;overflow-y:auto;position:relative;}
+  .modal-box p{font-size:15px;font-weight:600;margin:0 0 14px;color:var(--ink);}
+  .modal-box input{margin-bottom:16px;}
+  .modal-actions{display:flex;gap:10px;}
+  .modal-actions button{flex:1;}
+  .pack-item{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;border-bottom:1px solid var(--border);cursor:pointer;}
+  .pack-item:last-child{border-bottom:none;}
+  .modal-close-x{position:absolute;top:10px;left:10px;background:var(--bg);border:1px solid var(--border);color:var(--muted);width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center;line-height:1;}
+  .addr-suggestions{position:absolute;top:100%;right:0;left:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.12);max-height:220px;overflow-y:auto;z-index:50;display:none;}
+  .addr-suggestions.open{display:block;}
+  .addr-suggestion-item{padding:9px 12px;font-size:13.5px;cursor:pointer;border-bottom:1px solid var(--border);}
+  .addr-suggestion-item:last-child{border-bottom:none;}
+  .addr-suggestion-item:hover{background:var(--bg);}
+  .addr-suggestion-hint{padding:8px 12px;font-size:12px;color:var(--muted);}
+
+  .login-overlay{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .login-overlay.hidden{display:none;}
+  .login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px 22px;max-width:340px;width:100%;text-align:center;}
+  .login-box h2{margin:0 0 4px;font-size:20px;}
+  .login-box p{color:var(--muted);font-size:13px;margin:0 0 18px;}
+
+  .alert-banner{background:#FBEAEA;border:1.5px solid var(--danger);color:var(--danger);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13px;font-weight:600;line-height:1.6;}
+  .alert-banner .alert-title{font-weight:800;margin-bottom:4px;font-size:14px;}
+
+  .admin-tabs{display:flex;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:14px;flex-wrap:wrap;}
+  .admin-tab{flex:1;text-align:center;padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none;min-width:80px;}
+  .admin-tab.active{background:var(--ink);color:#fff;}
+  .stock-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;}
+  .stock-row .stock-label{flex:1;font-size:13px;font-weight:600;text-align:right;}
+  .stock-row input{width:90px;flex-shrink:0;}
+  .stock-low{border-color:var(--danger);background:#FBEAEA;}
+  .user-row{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;text-align:right;}
+  .user-row .user-name{font-weight:700;font-size:14px;}
+  .user-row .user-role{font-size:12px;color:var(--muted);}
+  .role-badge{background:var(--new-badge-light);color:var(--new-badge);font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-inline-start:6px;}
+  .role-badge.mainadmin{background:var(--accent);color:#2A1F0A;}
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2>🛍️ מכירות רגילות</h2>
+    <p>יש להתחבר כדי להיכנס למערכת</p>
+    <div class="field" style="text-align:right;">
+      <label>שם משתמש</label>
+      <input id="loginUsername" placeholder="שם משתמש">
+    </div>
+    <div class="field" style="text-align:right;">
+      <label>סיסמה</label>
+      <input id="loginPassword" type="password" placeholder="סיסמה">
+    </div>
+    <div id="loginErr" class="err" style="display:none;margin-bottom:10px;">שם משתמש או סיסמה שגויים</div>
+    <button class="btn-primary" onclick="attemptLogin()">כניסה</button>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
+  <header class="top">
+    <h1>🛍️ מכירות רגילות</h1>
+    <p id="subtitle">טוען נתונים...</p>
+    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+      <span style="font-size:12.5px;color:var(--muted);cursor:pointer;" onclick="openPasswordModal()">🔑 שינוי סיסמה</span>
+      <span style="font-size:12.5px;color:var(--muted);cursor:pointer;margin-inline-start:auto;" onclick="logout()" id="logoutLink"></span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="sale">💵 מכירה חדשה</div>
+    <div class="tab" data-tab="history">היסטוריית מכירות</div>
+    <div class="tab" data-tab="prices" id="pricesTabBtn" style="display:none;">🏷️ מחירון</div>
+    <div class="tab" data-tab="users" id="usersTabBtn" style="display:none;">👥 משתמשים</div>
+    <div class="tab" data-tab="monthly" id="monthlyTabBtn" style="display:none;">📅 דוח חודשי</div>
+    <div class="tab" data-tab="vaccine" id="vaccineTabBtn" style="display:none;">💉 תזכורות חיסון</div>
+    <div class="tab" data-tab="payouts" id="payoutsTabBtn" style="display:none;">💰 חלוקת כסף</div>
+  </div>
+
+  <div id="tab-sale">
+    <div class="card">
+      <div class="row2">
+        <div class="field">
+          <label>שם לקוח (לא חובה)</label>
+          <input id="saleCustomer" placeholder="שם הלקוח">
+        </div>
+        <div class="field">
+          <label>טלפון לקוח (לא חובה)</label>
+          <input id="saleCustomerPhone" placeholder="050-1234567" type="tel">
+        </div>
+      </div>
+      <div class="field">
+        <label>בעל חיים (לא חובה - אפשר לדלג ולהשתמש רק בתיאור חופשי למטה)</label>
+        <select id="saleAnimalType" onchange="updateSaleTotal()"></select>
+      </div>
+      <div class="field" id="saleAnimalQtyWrap">
+        <label>כמות</label>
+        <input type="number" id="saleAnimalQty" min="1" value="1" oninput="updateSaleTotal()">
+      </div>
+      <div class="field">
+        <label>מזון / אביזרים מהמחירון (לא חובה)</label>
+        <div id="saleFoodRows"></div>
+        <div class="add-animal" onclick="addSaleFoodRow()">+ הוסף מזון / אביזר מהמחירון</div>
+      </div>
+      <div class="field">
+        <label>פריט/שירות לא מהמחירון - תיאור חופשי + סכום (לא חובה)</label>
+        <div id="saleFreeRows"></div>
+        <div class="add-animal" onclick="addSaleFreeRow()">+ הוסף פריט במלל חופשי</div>
+      </div>
+      <div class="total-price-box" id="saleTotalBox">סה"כ למכירה: 0 ₪</div>
+      <button class="btn-primary" style="margin-top:12px;width:100%;" onclick="submitSale()">✅ בצע מכירה</button>
+    </div>
+  </div>
+
+  <div id="tab-history" style="display:none;">
+    <div class="route-list" id="historyList"></div>
+  </div>
+
+  <div id="tab-prices" style="display:none;">
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px;">➕ הוספת מוצר חדש</div>
+      <div class="row2">
+        <input id="newStoreProductName" placeholder="שם המוצר">
+        <select id="newStoreProductCategory">
+          <option value="animal">בעל חיים</option>
+          <option value="food">מזון / אביזר</option>
+        </select>
+      </div>
+      <div class="row2"><div class="field"><label>מחיר מכירה (₪)</label><input type="number" id="newStoreProductPrice" min="0"></div><div class="field"><label>עלות קנייה (₪, לא חובה)</label><input type="number" id="newStoreProductCost" min="0" step="any"></div></div>
+      <button class="btn-primary" onclick="addStoreCustomProduct()">➕ הוסף מוצר</button>
+    </div>
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px;">מחירי בעלי חיים</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">בכל שורה: מחיר מכירה, ועלות קנייה (משמשת לחישוב הרווח בחלוקת הכסף).</div>
+      <div id="animalPricesList"></div>
+      <div style="font-weight:800;margin:16px 0 8px;">מחירי מזון ואביזרים</div>
+      <div id="foodPricesList"></div>
+      <button class="btn-primary" style="margin-top:12px;" onclick="saveStorePrices()">💾 שמור מחירון ועלויות</button>
+    </div>
+  </div>
+
+  <div id="tab-users" style="display:none;">
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px;">הוספת משתמש חדש</div>
+      <div class="row2">
+        <div class="field"><label>שם משתמש</label><input id="newUserUsername"></div>
+        <div class="field"><label>סיסמה</label><input id="newUserPassword" type="text"></div>
+      </div>
+      <div class="field">
+        <label>תפקיד</label>
+        <select id="newUserRole"><option value="rep">נציג</option><option value="admin">מנהל</option></select>
+      </div>
+      <button class="btn-primary" onclick="addStoreUser()">➕ הוסף משתמש</button>
+    </div>
+    <div id="usersList"></div>
+  </div>
+
+  <div id="tab-monthly" style="display:none;">
+    <div id="monthlySalesContent"></div>
+  </div>
+
+  <div id="tab-vaccine" style="display:none;">
+    <div id="vaccineContent"></div>
+  </div>
+
+  <div id="tab-payouts" style="display:none;">
+    <div id="payoutsContent"></div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <button class="modal-close-x" onclick="closeConfirm(false)">✕</button>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeConfirm(false)">ביטול</button>
+      <button class="btn-primary" onclick="closeConfirm(true)">אישור</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="vaccineMsgModal">
+  <div class="modal-box">
+    <button class="modal-close-x" onclick="closeVaccineMsgModal()">✕</button>
+    <div style="font-weight:800;margin-bottom:6px;">💉 ההודעה שנשלחת ללקוחות על חיסון</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">זו ההודעה שנפתחת בוואטסאפ כשלוחצים על תזכורת חיסון. אפשר לשנות אותה כאן, וגם בכל עת מטאב "תזכורות חיסון".</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">הברכה בהתחלה ("בוקר טוב" / "צהריים טובים" / "ערב טוב") נוספת אוטומטית לפי שעת השליחה - אין צורך לכתוב אותה.</div>
+    <textarea id="vaccineMsgInput" rows="6" style="width:100%;font-size:13px;" oninput="updateVaccineMsgPreview()"></textarea>
+    <div id="vaccineMsgPreview" style="font-size:12.5px;background:var(--new-badge-light);border-radius:8px;padding:8px 10px;margin-top:8px;"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeVaccineMsgModal()">סגור</button>
+      <button class="btn-primary" onclick="saveVaccineMsgFromModal()">שמור</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="passwordModal">
+  <div class="modal-box">
+    <button class="modal-close-x" onclick="closePasswordModal()">✕</button>
+    <p id="passwordModalTitle">שינוי סיסמה</p>
+    <input id="pwNew1" type="password" placeholder="סיסמה חדשה (לפחות 4 תווים)">
+    <input id="pwNew2" type="password" placeholder="הקלד/י שוב את הסיסמה החדשה">
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closePasswordModal()">ביטול</button>
+      <button class="btn-primary" onclick="savePasswordModal()">שמור</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- חיבור למסד הנתונים (Supabase) - למלא את שתי השורות האלו ---------- */
+const SUPABASE_URL = 'https://krxqbuqxafvzkvhafkqx.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable__oD5kllvINGRGiJCvyf5wA_5i4JN2V7';
+const _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ---------- storage: this app's own table (store_kv) - completely separate from any other app ---------- */
+let _kvVersionColumnMissing = false;
+window.storage = {
+  async get(key, _shared){
+    if(_kvVersionColumnMissing){
+      const { data, error } = await _sb.from('store_kv').select('value').eq('key', key).maybeSingle();
+      if(error){ console.error('[storage.get] key=', key, error); throw error; }
+      if(!data) return null;
+      return { value: JSON.stringify(data.value), version: 0 };
+    }
+    const { data, error } = await _sb.from('store_kv').select('value, version').eq('key', key).maybeSingle();
+    if(error){
+      if(error.code === '42703'){
+        _kvVersionColumnMissing = true;
+        return this.get(key, _shared);
+      }
+      console.error('[storage.get] key=', key, error); throw error;
+    }
+    if(!data) return null;
+    return { value: JSON.stringify(data.value), version: typeof data.version === 'number' ? data.version : 0 };
+  },
+  async set(key, valueStr, _shared){
+    const parsed = JSON.parse(valueStr);
+    const { error } = await _sb.from('store_kv').upsert({ key, value: parsed, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+    if(error){ console.error('[storage.set] key=', key, error); throw error; }
+  },
+  async casSet(key, valueStr, expectedVersion){
+    if(_kvVersionColumnMissing) { await this.set(key, valueStr, true); return { ok:true, version:0, noVersioning:true }; }
+    const parsed = JSON.parse(valueStr);
+    const nowIso = new Date().toISOString();
+    if(expectedVersion == null){
+      const { error } = await _sb.from('store_kv').insert({ key, value: parsed, updated_at: nowIso, version: 1 });
+      if(error){
+        if(error.code === '42703'){ _kvVersionColumnMissing = true; await this.set(key, valueStr, true); return { ok:true, version:0, noVersioning:true }; }
+        if(error.code === '23505') return { ok:false, conflict:true };
+        throw error;
+      }
+      return { ok:true, version:1 };
+    }
+    const { data, error } = await _sb.from('store_kv')
+      .update({ value: parsed, updated_at: nowIso, version: expectedVersion+1 })
+      .eq('key', key).eq('version', expectedVersion)
+      .select('version');
+    if(error){
+      if(error.code === '42703'){ _kvVersionColumnMissing = true; await this.set(key, valueStr, true); return { ok:true, version:0, noVersioning:true }; }
+      throw error;
+    }
+    if(!data || data.length===0) return { ok:false, conflict:true };
+    return { ok:true, version: data[0].version };
+  }
+};
+
+/* ---------- generic CAS save infrastructure ---------- */
+const _saveQueues = {};
+function withSaveQueue(key, fn){
+  const prev = _saveQueues[key] || Promise.resolve();
+  const run = prev.then(fn, fn);
+  _saveQueues[key] = run.catch(()=>{});
+  return run;
+}
+async function casRetryWrite(key, buildFn, maxAttempts){
+  maxAttempts = maxAttempts || 8;
+  for(let attempt=0; attempt<maxAttempts; attempt++){
+    const res = await window.storage.get(key, true);
+    const remoteVersion = res ? res.version : null;
+    const remoteValue = res && res.value ? JSON.parse(res.value) : null;
+    const newValue = buildFn(remoteValue);
+    const writeRes = await window.storage.casSet(key, JSON.stringify(newValue), remoteVersion);
+    if(writeRes.ok) return newValue;
+  }
+  throw new Error('שמירה נכשלה אחרי כמה ניסיונות (התנגשות עם מכשיר אחר) - key: '+key);
+}
+const _reconcileSnapshots = {};
+function _snapshotArrayById(list, idField){
+  idField = idField || 'id';
+  const m = new Map();
+  (list||[]).forEach(o => { if(o && o[idField]!=null) m.set(o[idField], JSON.stringify(o)); });
+  return m;
+}
+function markSyncedArray(storageKey, list, idField){
+  _reconcileSnapshots[storageKey] = _snapshotArrayById(list, idField);
+}
+function _mergeArraysById(remoteList, localList, lastSynced, idField){
+  idField = idField || 'id';
+  const remoteMap = new Map((remoteList||[]).filter(o=>o && o[idField]!=null).map(o=>[o[idField], o]));
+  const localIds = new Set((localList||[]).filter(o=>o && o[idField]!=null).map(o=>o[idField]));
+  const deletedByMe = [...lastSynced.keys()].filter(id => !localIds.has(id));
+  const changedOrNewByMe = (localList||[]).filter(o => o && o[idField]!=null && lastSynced.get(o[idField]) !== JSON.stringify(o));
+  deletedByMe.forEach(id => remoteMap.delete(id));
+  changedOrNewByMe.forEach(o => remoteMap.set(o[idField], o));
+  return [...remoteMap.values()];
+}
+async function reconcileArrayStore(storageKey, localList, idField){
+  idField = idField || 'id';
+  return withSaveQueue(storageKey, async ()=>{
+    const lastSynced = _reconcileSnapshots[storageKey] || new Map();
+    const finalList = await casRetryWrite(storageKey, (remoteValue)=>{
+      return _mergeArraysById(remoteValue || [], localList, lastSynced, idField);
+    });
+    markSyncedArray(storageKey, finalList, idField);
+    return finalList;
+  });
+}
+function markSyncedObject(storageKey, obj){
+  const m = new Map();
+  Object.keys(obj||{}).forEach(k => m.set(k, JSON.stringify(obj[k])));
+  _reconcileSnapshots[storageKey] = m;
+}
+async function reconcileObjectStore(storageKey, localObj){
+  return withSaveQueue(storageKey, async ()=>{
+    const lastSynced = _reconcileSnapshots[storageKey] || new Map();
+    const merged = await casRetryWrite(storageKey, (remoteValue)=>{
+      const remoteObj = remoteValue || {};
+      const m = Object.assign({}, remoteObj);
+      Object.keys(localObj||{}).forEach(k=>{
+        if(lastSynced.get(k) !== JSON.stringify(localObj[k])) m[k] = localObj[k];
+      });
+      [...lastSynced.keys()].forEach(k=>{ if(!localObj || !(k in localObj)) delete m[k]; });
+      return m;
+    });
+    markSyncedObject(storageKey, merged);
+    return merged;
+  });
+}
+
+/* ---------- utils ---------- */
+function escAttr(str){ return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function escHtml(str){
+  if(str==null) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+let confirmCallback = null;
+function showConfirm(message, onConfirm){
+  document.getElementById('confirmMessage').textContent = message;
+  confirmCallback = onConfirm;
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirm(result){
+  document.getElementById('confirmModal').classList.remove('open');
+  const cb = confirmCallback;
+  confirmCallback = null;
+  if(result && cb) cb();
+}
+function genId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ---------- product catalog ---------- */
+const ANIMAL_OPTIONS = [
+  'תוכון מותאם לאילוף כולל כלוב',
+  '2 תוכונים מותאמים לאילוף כולל כלוב',
+  'קוקטייל כולל כלוב',
+  'קוואקר כולל כלוב',
+  'ארנב כולל כלוב נסורת ואוכל',
+  'ארנב ננסי הולנדי ישראלי כולל כלוב נסורת ואוכל',
+  'שרקן כולל כלוב נסורת ואוכל',
+  '2 אוגרים כולל כלוב',
+  '2 תוכונים לא מותאמים לאילוף כולל כלוב',
+  '2 ארנבות כולל כלוב מוגדל',
+  '2 שרקנים כולל כלוב מוגדל'
+];
+const FOOD_OPTIONS = [
+  'חבילת מזון לתוכים (1 יח\')',
+  '3 חבילות מזון לתוכים',
+  '6 חבילות מזון לתוכים',
+  'שק מזון לתוכים (20 ק"ג)',
+  'חבילת מזון למכרסמים (1 יח\')',
+  '3 חבילות מזון למכרסמים',
+  '6 חבילות מזון למכרסמים',
+  'שק מזון למכרסמים (25 ק"ג)',
+  'נסורת פשוטה - 1 יח\'',
+  'נסורת פשוטה - 2 יח\'',
+  'נסורת פשוטה - 4 יח\'',
+  'נסורת איכותית (10 ליטר)',
+  'שק נסורת איכותית (15 ק"ג)',
+  'תא הטלה',
+  'כלי אוכל גדול לארנב',
+  'כלי אוכל קטן לארנב',
+  'מתקן שתייה לארנב 250 מ"ל',
+  'מתקן שתייה לארנב 500 מ"ל',
+  'כלי אוכל גדול לתוכי',
+  'כלי אוכל ענק לתוכי',
+  'כלי שתייה קטן',
+  'כלי שתייה גדול לתוכי בינוני',
+  'כלי שתייה גדול לתוכי',
+  'כלי שתייה ענק לתוכי'
+];
+/* ---------- this app's keys (all inside its own store_kv table) ---------- */
+const STORE_USERS_KEY = 'store-users';
+const STORE_SALES_KEY = 'store-sales';
+const STORE_PRICES_KEY = 'store-prices';
+const STORE_CUSTOM_CATALOG_KEY = 'store-custom-catalog';
+
+const MAIN_ADMIN_USERNAME = 'דוד';
+
+function formatDate(d){
+  if(!d) return '';
+  const parts = d.split('-');
+  if(parts.length!==3) return d;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+/* ---------- users: own login list. Passwords are checked on the server (store_credentials table,
+   never readable from the browser). Only the main admin can create users / change other users'
+   passwords - the server itself enforces this, using the main admin's own password. ---------- */
+let currentUser = null;
+let currentPassword = null; // kept in memory only, for server-side authorization of admin actions
+let storeUsers = [];
+function defaultStoreUsers(){ return [{ username: MAIN_ADMIN_USERNAME, role: 'mainadmin' }]; }
+function findStoreUser(username){ return storeUsers.find(u=>u.username===username); }
+async function loadStoreUsers(){
+  let fetchFailed = false;
+  try{
+    const res = await window.storage.get(STORE_USERS_KEY, true);
+    storeUsers = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){ storeUsers = []; fetchFailed = true; }
+  markSyncedArray(STORE_USERS_KEY, storeUsers, 'username');
+  if(fetchFailed) return;
+  if(!Array.isArray(storeUsers) || storeUsers.length===0){ storeUsers = defaultStoreUsers(); await saveStoreUsers(); }
+  else if(!storeUsers.some(u=>u.role==='mainadmin')){ storeUsers.unshift({ username: MAIN_ADMIN_USERNAME, role: 'mainadmin' }); await saveStoreUsers(); }
+}
+async function saveStoreUsers(){
+  try{ storeUsers = await reconcileArrayStore(STORE_USERS_KEY, storeUsers, 'username'); }
+  catch(e){ showToast('שגיאה בשמירת המשתמשים'); }
+}
+function roleLabel(role){
+  if(role==='mainadmin') return 'מנהל ראשי';
+  if(role==='admin') return 'מנהל';
+  return 'נציג';
+}
+async function rpcTrue(name, params){
+  try{
+    const { data, error } = await _sb.rpc(name, params);
+    if(error){ console.error('['+name+']', error); return false; }
+    return data === true;
+  }catch(e){ console.error('['+name+']', e); return false; }
+}
+async function setPasswordOnServer(username, newPassword){
+  return rpcTrue('store_set_password', {
+    p_admin_username: currentUser.username, p_admin_password: currentPassword,
+    p_username: username, p_new_password: newPassword
+  });
+}
+async function attemptLogin(){
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginErr');
+  const ok = await rpcTrue('store_verify_login', { p_username: username, p_password: password });
+  if(!ok){ errEl.textContent = 'שם משתמש או סיסמה שגויים'; errEl.style.display = 'block'; return; }
+  await loadStoreUsers();
+  const u = findStoreUser(username);
+  if(!u){ errEl.textContent = 'המשתמש לא נמצא ברשימת המשתמשים - פנה/י למנהל הראשי'; errEl.style.display = 'block'; return; }
+  errEl.style.display = 'none';
+  currentUser = { username: u.username, role: u.role };
+  currentPassword = password;
+  document.getElementById('loginPassword').value = '';
+  document.getElementById('loginOverlay').classList.add('hidden');
+  document.getElementById('appRoot').style.display = '';
+  document.getElementById('logoutLink').textContent = `👤 ${u.username} (${roleLabel(u.role)}) · התנתקות`;
+  applyRoleVisibility();
+  initAppData();
+}
+document.getElementById('loginPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') attemptLogin(); });
+function logout(){
+  currentUser = null; currentPassword = null;
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  document.getElementById('appRoot').style.display = 'none';
+}
+function applyRoleVisibility(){
+  const isAdmin = isAdminRole();
+  const isMain = currentUser && currentUser.role==='mainadmin';
+  document.getElementById('pricesTabBtn').style.display = isAdmin ? '' : 'none';
+  document.getElementById('usersTabBtn').style.display = isMain ? '' : 'none';
+  document.getElementById('monthlyTabBtn').style.display = isAdmin ? '' : 'none';
+  document.getElementById('vaccineTabBtn').style.display = isAdmin ? '' : 'none';
+  document.getElementById('payoutsTabBtn').style.display = isAdmin ? '' : 'none';
+}
+function isAdminRole(){ return currentUser && (currentUser.role==='admin' || currentUser.role==='mainadmin'); }
+
+async function addStoreUser(){
+  if(!currentUser || currentUser.role!=='mainadmin'){ showToast('רק המנהל הראשי יכול להוסיף משתמשים'); return; }
+  const username = document.getElementById('newUserUsername').value.trim();
+  const password = document.getElementById('newUserPassword').value;
+  const role = document.getElementById('newUserRole').value;
+  if(!username || !password){ showToast('יש למלא שם משתמש וסיסמה'); return; }
+  if(password.length < 4){ showToast('הסיסמה צריכה להיות לפחות 4 תווים'); return; }
+  if(findStoreUser(username)){ showToast('שם המשתמש כבר קיים'); return; }
+  const ok = await setPasswordOnServer(username, password);
+  if(!ok){ showToast('לא הצלחתי ליצור את המשתמש - נסה/י להתנתק ולהתחבר שוב'); return; }
+  storeUsers.push({ username, role });
+  await saveStoreUsers();
+  showToast('המשתמש נוסף');
+  document.getElementById('newUserUsername').value=''; document.getElementById('newUserPassword').value='';
+  renderUsersList();
+}
+function deleteStoreUser(username){
+  if(!currentUser || currentUser.role!=='mainadmin'){ showToast('רק המנהל הראשי יכול למחוק משתמשים'); return; }
+  const u = findStoreUser(username);
+  if(!u || u.role==='mainadmin') return;
+  showConfirm(`למחוק את המשתמש "${username}"?`, async ()=>{
+    await rpcTrue('store_delete_credentials', { p_admin_username: currentUser.username, p_admin_password: currentPassword, p_username: username });
+    storeUsers = storeUsers.filter(x=>x.username!==username);
+    await saveStoreUsers();
+    showToast('המשתמש נמחק');
+    renderUsersList();
+  });
+}
+function updateStoreUserRole(username, role){
+  if(!currentUser || currentUser.role!=='mainadmin') return;
+  const u = findStoreUser(username);
+  if(!u || u.role==='mainadmin') return;
+  u.role = role;
+  saveStoreUsers();
+  showToast('התפקיד עודכן');
+}
+let pwTarget = null;
+function openPasswordModal(target){
+  if(!currentUser) return;
+  pwTarget = target || currentUser.username;
+  document.getElementById('passwordModalTitle').textContent = pwTarget===currentUser.username ? 'שינוי הסיסמה שלי' : `סיסמה חדשה ל"${pwTarget}"`;
+  document.getElementById('pwNew1').value = ''; document.getElementById('pwNew2').value = '';
+  document.getElementById('passwordModal').classList.add('open');
+}
+function closePasswordModal(){ document.getElementById('passwordModal').classList.remove('open'); }
+async function savePasswordModal(){
+  const p1 = document.getElementById('pwNew1').value, p2 = document.getElementById('pwNew2').value;
+  if(p1.length < 4){ showToast('הסיסמה צריכה להיות לפחות 4 תווים'); return; }
+  if(p1 !== p2){ showToast('שתי הסיסמאות לא זהות'); return; }
+  const ok = await setPasswordOnServer(pwTarget, p1);
+  if(!ok){ showToast('שינוי הסיסמה נכשל'); return; }
+  if(pwTarget === currentUser.username) currentPassword = p1;
+  closePasswordModal();
+  showToast('הסיסמה עודכנה');
+}
+function renderUsersList(){
+  const el = document.getElementById('usersList');
+  if(!el) return;
+  el.innerHTML = storeUsers.map(u=>`
+    <div class="user-row" style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;">
+      <div style="flex:1;">
+        <span class="user-name">${escHtml(u.username)}</span>
+        <span class="role-badge ${u.role==='mainadmin'?'mainadmin':''}">${roleLabel(u.role)}</span>
+      </div>
+      ${u.role!=='mainadmin' ? `
+        <select onchange="updateStoreUserRole('${escAttr(u.username)}', this.value)">
+          <option value="rep" ${u.role==='rep'?'selected':''}>נציג</option>
+          <option value="admin" ${u.role==='admin'?'selected':''}>מנהל</option>
+        </select>
+        <button class="icon-btn" onclick="openPasswordModal('${escAttr(u.username)}')" title="סיסמה חדשה">🔑</button>
+        <button class="icon-btn" onclick="deleteStoreUser('${escAttr(u.username)}')" title="מחק">🗑️</button>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+/* ---------- editable price list ---------- */
+let storePrices = { animalPrices: {}, foodPrices: {} };
+async function loadStorePrices(){
+  try{
+    const res = await window.storage.get(STORE_PRICES_KEY, true);
+    storePrices = res && res.value ? JSON.parse(res.value) : {};
+  }catch(e){ storePrices = {}; }
+  storePrices = storePrices || {};
+  // the snapshot must reflect what is really on the server, so missing fields get written on save
+  markSyncedObject(STORE_PRICES_KEY, storePrices);
+  if(!storePrices.animalPrices) storePrices.animalPrices = {};
+  if(!storePrices.foodPrices) storePrices.foodPrices = {};
+}
+async function saveStorePrices(){
+  if(!isAdminRole()){ showToast('אין לך הרשאה לערוך מחירים'); return; }
+  storeAnimalCatalog().forEach(t=>{
+    const inp = document.querySelector(`.price-animal[data-type="${CSS.escape(t)}"]`);
+    if(inp){ const v = parseFloat(inp.value); storePrices.animalPrices[t] = isNaN(v) ? 0 : v; }
+  });
+  storeFoodCatalog().forEach(t=>{
+    const inp = document.querySelector(`.price-food[data-type="${CSS.escape(t)}"]`);
+    if(inp){ const v = parseFloat(inp.value); storePrices.foodPrices[t] = isNaN(v) ? 0 : v; }
+  });
+  document.querySelectorAll('.cost-item').forEach(inp=>{
+    const t = inp.dataset.type;
+    const raw = inp.value.trim();
+    if(raw === ''){ costSettings[t] = null; return; }
+    const v = parseFloat(raw);
+    costSettings[t] = isNaN(v) ? null : v;
+  });
+  try{
+    storePrices = await reconcileObjectStore(STORE_PRICES_KEY, storePrices);
+    if(!storePrices.animalPrices) storePrices.animalPrices = {};
+    if(!storePrices.foodPrices) storePrices.foodPrices = {};
+    await saveCostSettings();
+    showToast('המחירון והעלויות נשמרו');
+  }catch(e){ showToast('שגיאה בשמירת המחירון'); }
+}
+
+/* ---------- extra products added by an admin, on top of the built-in list ---------- */
+let storeCustomCatalog = { animals: [], food: [] };
+async function loadStoreCustomCatalog(){
+  try{
+    const res = await window.storage.get(STORE_CUSTOM_CATALOG_KEY, true);
+    storeCustomCatalog = res && res.value ? JSON.parse(res.value) : {};
+  }catch(e){ storeCustomCatalog = {}; }
+  storeCustomCatalog = storeCustomCatalog || {};
+  markSyncedObject(STORE_CUSTOM_CATALOG_KEY, storeCustomCatalog);
+  if(!Array.isArray(storeCustomCatalog.animals)) storeCustomCatalog.animals = [];
+  if(!Array.isArray(storeCustomCatalog.food)) storeCustomCatalog.food = [];
+}
+async function saveStoreCustomCatalog(){
+  try{ storeCustomCatalog = await reconcileObjectStore(STORE_CUSTOM_CATALOG_KEY, storeCustomCatalog); }
+  catch(e){ showToast('שגיאה בשמירת רשימת המוצרים'); }
+  if(!Array.isArray(storeCustomCatalog.animals)) storeCustomCatalog.animals = [];
+  if(!Array.isArray(storeCustomCatalog.food)) storeCustomCatalog.food = [];
+}
+function storeAnimalCatalog(){ return [...ANIMAL_OPTIONS, ...storeCustomCatalog.animals]; }
+function storeFoodCatalog(){ return [...FOOD_OPTIONS, ...storeCustomCatalog.food]; }
+async function addStoreCustomProduct(){
+  if(!isAdminRole()){ showToast('אין לך הרשאה להוסיף מוצרים'); return; }
+  const nameEl = document.getElementById('newStoreProductName');
+  const categoryEl = document.getElementById('newStoreProductCategory');
+  const priceEl = document.getElementById('newStoreProductPrice');
+  const name = nameEl.value.trim();
+  const category = categoryEl.value;
+  const price = parseFloat(priceEl.value) || 0;
+  if(!name){ showToast('נא להזין שם מוצר'); return; }
+  if(storeAnimalCatalog().includes(name) || storeFoodCatalog().includes(name)){ showToast('מוצר בשם הזה כבר קיים ברשימה'); return; }
+  if(category==='animal') storeCustomCatalog.animals.push(name); else storeCustomCatalog.food.push(name);
+  await saveStoreCustomCatalog();
+  if(category==='animal') storePrices.animalPrices[name] = price; else storePrices.foodPrices[name] = price;
+  const costRaw = document.getElementById('newStoreProductCost').value.trim();
+  if(costRaw !== '' && !isNaN(parseFloat(costRaw))){ costSettings[name] = parseFloat(costRaw); await saveCostSettings(); }
+  document.getElementById('newStoreProductCost').value = '';
+  await reconcileObjectStore(STORE_PRICES_KEY, storePrices).then(v=>{ storePrices = v; }).catch(()=>{});
+  showToast('המוצר נוסף');
+  nameEl.value=''; priceEl.value='';
+  renderPricesEditor();
+  populateSaleForm();
+}
+async function deleteStoreCustomProduct(category, name){
+  if(!isAdminRole()){ showToast('אין לך הרשאה למחוק מוצרים'); return; }
+  showConfirm(`למחוק את "${name}" מרשימת המוצרים?`, async ()=>{
+    if(category==='animal') storeCustomCatalog.animals = storeCustomCatalog.animals.filter(n=>n!==name);
+    else storeCustomCatalog.food = storeCustomCatalog.food.filter(n=>n!==name);
+    await saveStoreCustomCatalog();
+    if(category==='animal') delete storePrices.animalPrices[name]; else delete storePrices.foodPrices[name];
+    await reconcileObjectStore(STORE_PRICES_KEY, storePrices).then(v=>{ storePrices = v; }).catch(()=>{});
+    showToast('המוצר נמחק');
+    renderPricesEditor();
+    populateSaleForm();
+  });
+}
+
+function renderPricesEditor(){
+  const a = document.getElementById('animalPricesList');
+  const f = document.getElementById('foodPricesList');
+  if(!a || !f) return;
+  a.innerHTML = storeAnimalCatalog().map(t=>`
+    <div class="row2" style="align-items:center;">
+      <div style="flex:2;font-size:13.5px;">${t}</div>
+      <input type="number" class="price-animal" data-type="${escAttr(t)}" min="0" value="${storePrices.animalPrices[t]||0}" style="flex:1;" title="מחיר מכירה">
+      <input type="number" class="cost-item" data-type="${escAttr(t)}" min="0" step="any" placeholder="עלות" value="${costInputValue(t)}" style="flex:1;" title="עלות קנייה">
+      ${storeCustomCatalog.animals.includes(t) ? `<button class="icon-btn" onclick="deleteStoreCustomProduct('animal','${escAttr(t)}')">🗑️</button>` : ''}
+    </div>
+  `).join('');
+  f.innerHTML = storeFoodCatalog().map(t=>`
+    <div class="row2" style="align-items:center;">
+      <div style="flex:2;font-size:13.5px;">${t}</div>
+      <input type="number" class="price-food" data-type="${escAttr(t)}" min="0" value="${storePrices.foodPrices[t]||0}" style="flex:1;" title="מחיר מכירה">
+      <input type="number" class="cost-item" data-type="${escAttr(t)}" min="0" step="any" placeholder="עלות" value="${costInputValue(t)}" style="flex:1;" title="עלות קנייה">
+      ${storeCustomCatalog.food.includes(t) ? `<button class="icon-btn" onclick="deleteStoreCustomProduct('food','${escAttr(t)}')">🗑️</button>` : ''}
+    </div>
+  `).join('');
+}
+
+/* ---------- sale (point-of-sale) screen ---------- */
+let saleFoodRowCounter = 0;
+function populateSaleForm(){
+  const sel = document.getElementById('saleAnimalType');
+  sel.innerHTML = '<option value="">— ללא בעל חיים (ציוד בלבד) —</option>' +
+    storeAnimalCatalog().map(t=>`<option value="${escAttr(t)}">${t} — ${storePrices.animalPrices[t]||0} ₪</option>`).join('');
+  document.getElementById('saleFoodRows').innerHTML = '';
+  updateSaleTotal();
+}
+function addSaleFoodRow(){
+  saleFoodRowCounter++;
+  const id = 'sfrow'+saleFoodRowCounter;
+  const opts = storeFoodCatalog().map(f=>`<option value="${escAttr(f)}">${f} — ${storePrices.foodPrices[f]||0} ₪</option>`).join('');
+  document.getElementById('saleFoodRows').insertAdjacentHTML('beforeend', `
+    <div class="animal-item" data-food-row-id="${id}">
+      <div class="animal-row">
+        <select class="saleFoodTypeSelect" onchange="updateSaleTotal()">${opts}</select>
+        <input type="number" class="saleFoodQtyInput" min="1" value="1" oninput="updateSaleTotal()">
+        <button type="button" class="remove-animal-btn" onclick="removeSaleFoodRow('${id}')">✕</button>
+      </div>
+    </div>
+  `);
+  updateSaleTotal();
+}
+function removeSaleFoodRow(id){
+  const el = document.querySelector(`[data-food-row-id="${id}"]`);
+  if(el) el.remove();
+  updateSaleTotal();
+}
+function collectSaleFoodRows(){
+  const rows = [];
+  document.querySelectorAll('#saleFoodRows .animal-item').forEach(r=>{
+    const type = r.querySelector('.saleFoodTypeSelect').value;
+    const qty = parseInt(r.querySelector('.saleFoodQtyInput').value) || 1;
+    rows.push({ type, quantity: qty });
+  });
+  return rows;
+}
+let saleFreeRowCounter = 0;
+function addSaleFreeRow(){
+  saleFreeRowCounter++;
+  const id = 'sfreerow'+saleFreeRowCounter;
+  document.getElementById('saleFreeRows').insertAdjacentHTML('beforeend', `
+    <div class="animal-item" data-free-row-id="${id}">
+      <div class="animal-row">
+        <input type="text" class="saleFreeDescInput" placeholder="תיאור (לדוגמה: תיקון כלוב)" style="flex:2;">
+        <input type="number" class="saleFreeAmountInput" min="0" placeholder="סכום ₪" oninput="updateSaleTotal()" style="flex:1;">
+        <button type="button" class="remove-animal-btn" onclick="removeSaleFreeRow('${id}')">✕</button>
+      </div>
+    </div>
+  `);
+  updateSaleTotal();
+}
+function removeSaleFreeRow(id){
+  const el = document.querySelector(`[data-free-row-id="${id}"]`);
+  if(el) el.remove();
+  updateSaleTotal();
+}
+function collectSaleFreeRows(){
+  const rows = [];
+  document.querySelectorAll('#saleFreeRows .animal-item').forEach(r=>{
+    const description = r.querySelector('.saleFreeDescInput').value.trim();
+    const amount = Number(r.querySelector('.saleFreeAmountInput').value) || 0;
+    if(description || amount) rows.push({ description, amount });
+  });
+  return rows;
+}
+function updateSaleTotal(){
+  const animalType = document.getElementById('saleAnimalType').value;
+  const animalQty = parseInt(document.getElementById('saleAnimalQty').value) || 1;
+  document.getElementById('saleAnimalQtyWrap').style.display = animalType ? '' : 'none';
+  let total = 0;
+  if(animalType) total += (storePrices.animalPrices[animalType]||0) * animalQty;
+  collectSaleFoodRows().forEach(f=>{ total += (storePrices.foodPrices[f.type]||0) * f.quantity; });
+  collectSaleFreeRows().forEach(f=>{ total += (f.amount||0); });
+  document.getElementById('saleTotalBox').textContent = `סה"כ למכירה: ${total} ₪`;
+}
+
+let storeSales = [];
+async function loadStoreSales(){
+  try{
+    const res = await window.storage.get(STORE_SALES_KEY, true);
+    storeSales = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){ storeSales = []; }
+  markSyncedArray(STORE_SALES_KEY, storeSales, 'id');
+}
+async function saveStoreSales(){
+  try{ storeSales = await reconcileArrayStore(STORE_SALES_KEY, storeSales, 'id'); }
+  catch(e){ showToast('שגיאה בשמירת המכירה'); }
+}
+
+async function submitSale(){
+  const btn = document.querySelector('#tab-sale .btn-primary');
+  if(btn.disabled) return;
+  const customer = document.getElementById('saleCustomer').value.trim();
+  const customerPhone = document.getElementById('saleCustomerPhone').value.trim();
+  const animalType = document.getElementById('saleAnimalType').value;
+  const animalQty = parseInt(document.getElementById('saleAnimalQty').value) || 1;
+  const foodItems = collectSaleFoodRows();
+  const freeItems = collectSaleFreeRows();
+  if(!animalType && foodItems.length===0 && freeItems.length===0){ showToast('יש לבחור בעל חיים, מזון/אביזר, או להוסיף פריט במלל חופשי'); return; }
+  let totalPrice = 0;
+  if(animalType) totalPrice += (storePrices.animalPrices[animalType]||0) * animalQty;
+  foodItems.forEach(f=>{ totalPrice += (storePrices.foodPrices[f.type]||0) * f.quantity; });
+  freeItems.forEach(f=>{ totalPrice += (f.amount||0); });
+
+  btn.disabled = true;
+  const sale = {
+    id: genId(), customer, customerPhone, animalType, animalQty: animalType ? animalQty : 0, foodItems, freeItems,
+    totalPrice, date: todayStr(), createdAt: Date.now(),
+    createdByUsername: currentUser ? currentUser.username : '', cancelled: false
+  };
+  storeSales.push(sale);
+  await saveStoreSales();
+
+  showToast(`המכירה נשמרה - סה"כ ${totalPrice} ₪`);
+  document.getElementById('saleCustomer').value = '';
+  document.getElementById('saleCustomerPhone').value = '';
+  document.getElementById('saleAnimalType').value = '';
+  document.getElementById('saleAnimalQty').value = '1';
+  document.getElementById('saleFoodRows').innerHTML = '';
+  document.getElementById('saleFreeRows').innerHTML = '';
+  updateSaleTotal();
+  renderHistory();
+  btn.disabled = false;
+}
+// עריכת פרטי לקוח על מכירה קיימת. בכוונה רק שם וטלפון - הסכום והפריטים לא ניתנים לשינוי
+// כאן, כדי שחישוב החלוקה והדוחות לא ישתנו בדיעבד בלי שמישהו שם לב.
+function toggleSaleEdit(id){
+  const d = document.getElementById('saleEdit_'+id);
+  if(d) d.style.display = (d.style.display === 'none' || !d.style.display) ? 'block' : 'none';
+}
+async function saveSaleCustomer(id){
+  if(!isAdminRole()){ showToast('רק מנהל יכול לערוך'); return; }
+  const s = storeSales.find(x=>x.id===id);
+  if(!s) return;
+  const nameEl = document.getElementById('saleEditName_'+id);
+  const phoneEl = document.getElementById('saleEditPhone_'+id);
+  s.customer = nameEl ? nameEl.value.trim() : '';
+  s.customerPhone = phoneEl ? phoneEl.value.trim() : '';
+  await saveStoreSales();
+  showToast('פרטי הלקוח עודכנו');
+  renderHistory();
+}
+function cancelSale(id){
+  if(!isAdminRole()){ showToast('רק מנהל יכול לבטל מכירה'); return; }
+  const s = storeSales.find(x=>x.id===id);
+  if(!s || s.cancelled) return;
+  showConfirm('לבטל את המכירה הזו?', async ()=>{
+    s.cancelled = true;
+    await saveStoreSales();
+    showToast('המכירה בוטלה');
+    renderHistory();
+  });
+}
+function formatFoodItemsList(items){
+  if(!items || !items.length) return '';
+  return items.map(f=>`${f.type} ×${f.quantity}`).join(', ');
+}
+function formatFreeItemsList(items){
+  if(!items || !items.length) return '';
+  return items.map(f=>`${f.description||'פריט'}${f.amount?' ('+f.amount+'₪)':''}`).join(', ');
+}
+function renderHistory(){
+  const el = document.getElementById('historyList');
+  if(!el) return;
+  let list = storeSales.slice().sort((a,b)=>b.createdAt-a.createdAt);
+  if(!isAdminRole()) list = list.filter(s=>s.createdByUsername===currentUser.username);
+  if(list.length===0){ el.innerHTML = `<div class="empty"><div class="big">🛍️</div>עדיין אין מכירות.</div>`; return; }
+  el.innerHTML = list.map(s=>`
+    <div class="city-card" style="${s.cancelled?'opacity:0.5;':''}">
+      <div class="city-head">
+        <div class="city-name-wrap"><div class="city-name">${s.customer ? escHtml(s.customer) : 'ללא שם לקוח'}</div></div>
+        <div class="city-last">${formatDate(s.date)}</div>
+      </div>
+      ${s.customerPhone ? `<div class="order-sub"><a href="tel:${s.customerPhone.replace(/-/g,'')}" style="color:var(--accent-dark);font-weight:700;">${escHtml(s.customerPhone)}</a></div>` : ''}
+      <div class="city-totals">${s.animalType ? escHtml(s.animalType)+' ×'+s.animalQty : ''}${s.foodItems&&s.foodItems.length ? (s.animalType?' · ':'')+formatFoodItemsList(s.foodItems) : ''}${s.freeItems&&s.freeItems.length ? ((s.animalType||(s.foodItems&&s.foodItems.length))?' · ':'')+formatFreeItemsList(s.freeItems) : ''}</div>
+      <div class="city-totals" style="color:var(--accent-dark);font-weight:700;">💰 ${s.totalPrice} ₪${s.cancelled?' · בוטלה':''}</div>
+      <div class="order-sub">נציג: ${escHtml(s.createdByUsername)}</div>
+      ${(isAdminRole() && !s.cancelled) ? `<button class="icon-btn" onclick="cancelSale('${s.id}')" title="בטל מכירה">🗑️ בטל</button>` : ''}
+      ${isAdminRole() ? `
+      <div style="margin-top:6px;">
+        <span style="cursor:pointer;text-decoration:underline;color:var(--muted);font-size:12.5px;" onclick="toggleSaleEdit('${s.id}')">✏️ עריכת פרטי לקוח</span>
+        <div id="saleEdit_${s.id}" style="display:none;margin-top:6px;">
+          <input id="saleEditName_${s.id}" placeholder='שם הלקוח' value="${escAttr(s.customer||'')}" style="width:100%;margin-bottom:4px;font-size:13px;">
+          <input id="saleEditPhone_${s.id}" placeholder='טלפון' value="${escAttr(s.customerPhone||'')}" style="width:100%;margin-bottom:4px;font-size:13px;">
+          <button class="btn-primary" style="padding:6px 12px;font-size:12.5px;" onclick="saveSaleCustomer('${s.id}')">שמור</button>
+        </div>
+      </div>` : ''}
+    </div>
+  `).join('');
+}
+
+/* ---------- תזכורת חיסון לקוני ארנבים (מכירות רגילות בלבד) ----------
+   חודשיים וחצי אחרי הקנייה הלקוח אמור לחסן את הארנב. המסך מרכז את מי שהגיע זמנו, עם כפתור
+   שפותח וואטסאפ עם ההודעה מוכנה - השליחה עצמה ידנית, לא אוטומטית. */
+const VACCINE_REMINDER_DAYS = 75; // חודשיים וחצי
+// מזהה קנייה של ארנב גם כשהיא נרשמה כמכירה בסכום חופשי ולא מהקטלוג
+function saleIsRabbit(s){
+  if(/ארנב/.test(s.animalType||'')) return true;
+  return (s.freeItems||[]).some(f=>/ארנב/.test(f.description||''));
+}
+// הטלפונים נשמרים בכמה פורמטים (+972 52-440-1505 / +972502338558 / 0524422220) - הכל לאותו תקן
+function normalizeIlPhone(raw){
+  let d = (raw||'').replace(/\D/g,'');
+  if(!d) return '';
+  if(d.startsWith('972')) return d;
+  if(d.startsWith('0')) return '972' + d.slice(1);
+  if(d.length === 9) return '972' + d;
+  return d;
+}
+function saleHasUsablePhone(s){ return normalizeIlPhone(s.customerPhone).length >= 11; }
+function daysSinceDate(dateStr){
+  if(!dateStr) return 0;
+  return Math.floor((Date.now() - new Date(dateStr+'T00:00:00').getTime())/86400000);
+}
+// ברכה לפי שעת השליחה, עם התאמה לחורף/קיץ: בקיץ מחשיך מאוחר יותר, אז "ערב טוב" מתחיל שעה מאוחר יותר.
+// זיהוי שעון קיץ נעשה מול היסט אזור הזמן בינואר מול יולי, כך שזה נכון מעצמו בכל שנה.
+function greetingForNow(now){
+  const d = now || new Date();
+  const h = d.getHours();
+  const jan = new Date(d.getFullYear(), 0, 1).getTimezoneOffset();
+  const jul = new Date(d.getFullYear(), 6, 1).getTimezoneOffset();
+  const isSummerTime = d.getTimezoneOffset() < Math.max(jan, jul);
+  const eveningFrom = isSummerTime ? 18 : 17;
+  if(h >= 5 && h < 12) return 'בוקר טוב';
+  if(h >= 12 && h < eveningFrom) return 'צהריים טובים';
+  return 'ערב טוב';
+}
+const VACCINE_MSG_KEY = 'store-vaccine-msg';
+const DEFAULT_VACCINE_BODY = 'כבר עברו חודשיים וחצי מקווה שאתם נהנים מהארנב והוא נהנה מכם, הגיע הזמן לעבור חיסון מוזמנים לתאם וגם לבוא לקנות אוכל במחירים נוחים וטובים מוזמנים לתאם:)';
+// הטקסט נשמר בשרת ולא בקוד, כדי שדוד יוכל לשנות אותו בעצמו וזה יחול על כולם.
+// seenBy מחזיק מי כבר ראה את חלון ההסבר, כך שהוא קופץ פעם אחת בלבד לכל משתמש.
+let vaccineMsg = { body: DEFAULT_VACCINE_BODY, seenBy: [] };
+async function loadVaccineMsg(){
+  let remote = null;
+  try{
+    const res = await window.storage.get(VACCINE_MSG_KEY, true);
+    if(res && res.value) remote = JSON.parse(res.value);
+  }catch(e){ remote = null; }
+  // מיזוג שדה-שדה: גם אם חסר אחד השדות בשרת, לא מאבדים את השני. קודם כל האובייקט נדחה
+  // כשה-body היה חסר, ואיתו נמחקה גם רשימת מי שכבר ראה - ולכן החלון "החד-פעמי" חזר כל פעם.
+  if(remote && typeof remote === 'object'){
+    if(typeof remote.body === 'string' && remote.body.trim()) vaccineMsg.body = remote.body;
+    if(Array.isArray(remote.seenBy)) vaccineMsg.seenBy = remote.seenBy;
+  }
+  // תמונת המצב חייבת לשקף מה שבאמת יושב בשרת ולא את ברירת המחדל המקומית: reconcileObjectStore
+  // כותב רק מפתחות שהשתנו מול התמונה הזו, אז מפתח שחסר בשרת חייב להיחשב "שונה" כדי שייכתב.
+  markSyncedObject(VACCINE_MSG_KEY, remote || {});
+}
+async function saveVaccineMsg(){
+  try{ vaccineMsg = await reconcileObjectStore(VACCINE_MSG_KEY, vaccineMsg); }
+  catch(e){ showToast('שגיאה בשמירת ההודעה'); }
+}
+function vaccineReminderText(){
+  const body = (vaccineMsg && vaccineMsg.body || DEFAULT_VACCINE_BODY).trim();
+  return greetingForNow() + ', ' + body;
+}
+function openVaccineMsgModal(){
+  document.getElementById('vaccineMsgInput').value = (vaccineMsg.body || DEFAULT_VACCINE_BODY);
+  updateVaccineMsgPreview();
+  document.getElementById('vaccineMsgModal').classList.add('open');
+}
+function updateVaccineMsgPreview(){
+  const el = document.getElementById('vaccineMsgPreview');
+  const input = document.getElementById('vaccineMsgInput');
+  if(!el || !input) return;
+  el.innerHTML = '<b>כך זה ייראה עכשיו:</b><br>' + escHtml(greetingForNow() + ', ' + input.value.trim());
+}
+async function closeVaccineMsgModal(){
+  document.getElementById('vaccineMsgModal').classList.remove('open');
+  await markVaccineMsgSeen();
+}
+async function saveVaccineMsgFromModal(){
+  const val = document.getElementById('vaccineMsgInput').value.trim();
+  if(!val){ showToast('ההודעה לא יכולה להיות ריקה'); return; }
+  vaccineMsg.body = val;
+  if(currentUser && !(vaccineMsg.seenBy||[]).includes(currentUser.username)) vaccineMsg.seenBy.push(currentUser.username);
+  await saveVaccineMsg();
+  document.getElementById('vaccineMsgModal').classList.remove('open');
+  showToast('ההודעה עודכנה');
+  if(typeof renderVaccineReminders === 'function') renderVaccineReminders();
+}
+async function markVaccineMsgSeen(){
+  if(!currentUser) return;
+  if((vaccineMsg.seenBy||[]).includes(currentUser.username)) return;
+  vaccineMsg.seenBy = (vaccineMsg.seenBy||[]).concat([currentUser.username]);
+  if(!vaccineMsg.body || !vaccineMsg.body.trim()) vaccineMsg.body = DEFAULT_VACCINE_BODY;
+  await saveVaccineMsg();
+}
+// קופץ פעם אחת לכל מנהל, כדי שידע מה בדיוק נשלח ללקוחות ויוכל לשנות לפני השימוש הראשון
+function maybeShowVaccineMsgIntro(){
+  if(!currentUser) return;
+  const isAdmin = currentUser.role==='admin' || currentUser.role==='mainadmin';
+  if(!isAdmin) return;
+  if((vaccineMsg.seenBy||[]).includes(currentUser.username)) return;
+  setTimeout(openVaccineMsgModal, 900);
+}
+function openVaccineWhatsApp(saleId){
+  const s = storeSales.find(x=>x.id===saleId);
+  if(!s) return;
+  const phone = normalizeIlPhone(s.customerPhone);
+  if(!phone){ showToast('אין מספר טלפון תקין למכירה הזו'); return; }
+  window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(vaccineReminderText()), '_blank');
+}
+async function markVaccineReminderSent(saleId, sent){
+  const s = storeSales.find(x=>x.id===saleId);
+  if(!s) return;
+  s.vaccineReminderSentAt = sent ? Date.now() : null;
+  s.vaccineReminderSentBy = sent ? (currentUser ? currentUser.username : '') : null;
+  await saveStoreSales();
+  renderVaccineReminders();
+}
+function renderVaccineReminders(){
+  const el = document.getElementById('vaccineContent');
+  if(!el) return;
+  const rabbits = (storeSales||[]).filter(s=>!s.cancelled && saleIsRabbit(s));
+  const sent = rabbits.filter(s=>s.vaccineReminderSentAt);
+  const pending = rabbits.filter(s=>!s.vaccineReminderSentAt);
+  const due = pending.filter(s=>daysSinceDate(s.date) >= VACCINE_REMINDER_DAYS && saleHasUsablePhone(s))
+                     .sort((a,b)=>daysSinceDate(b.date)-daysSinceDate(a.date));
+  const upcoming = pending.filter(s=>daysSinceDate(s.date) < VACCINE_REMINDER_DAYS && saleHasUsablePhone(s))
+                          .sort((a,b)=>daysSinceDate(b.date)-daysSinceDate(a.date));
+  const noPhone = pending.filter(s=>!saleHasUsablePhone(s));
+  const who = s => (s.customer||'').trim() || 'לקוח ללא שם';
+  const row = (s, mode)=>{
+    const d = daysSinceDate(s.date);
+    const left = VACCINE_REMINDER_DAYS - d;
+    return `
+      <div style="border:1px solid ${mode==='due'?'var(--accent-dark)':'var(--border)'};border-radius:10px;padding:10px 12px;margin-bottom:8px;${mode==='due'?'background:var(--new-badge-light);':''}">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;">
+          <div style="font-weight:700;">${escHtml(who(s))}</div>
+          <div style="font-size:12.5px;color:var(--muted);">${mode==='due' ? 'עברו ' + d + ' ימים' : 'עוד ' + left + ' ימים'}</div>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">נקנה ${escHtml(s.date)}${s.customerPhone?' · '+escHtml(s.customerPhone):''}</div>
+        ${mode==='due' ? `<div class="row2" style="gap:6px;margin-top:8px;">
+            <button class="btn-primary" style="padding:6px 12px;font-size:12.5px;" onclick="openVaccineWhatsApp('${escAttr(s.id)}')">💬 פתח וואטסאפ עם ההודעה</button>
+            <button class="btn-secondary" style="padding:6px 12px;font-size:12.5px;" onclick="markVaccineReminderSent('${escAttr(s.id)}', true)">✅ סמן כנשלח</button>
+          </div>` : ''}
+      </div>`;
+  };
+  el.innerHTML = '<div class="card">'
+    + '<div style="font-weight:800;margin-bottom:4px;">💉 תזכורות חיסון לארנבים</div>'
+    + '<div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">כל מי שקנה ארנב מופיע כאן ' + VACCINE_REMINDER_DAYS + ' יום (חודשיים וחצי) אחרי הקנייה. הכפתור פותח וואטסאפ עם ההודעה מוכנה - הברכה בתחילתה משתנה לפי השעה ומתחשבת בשעון קיץ/חורף. השליחה עצמה ידנית.</div>'
+    + '<div style="font-size:12.5px;background:var(--new-badge-light);border-radius:8px;padding:8px 10px;margin-bottom:12px;"><b>ההודעה שתישלח:</b> ' + escHtml(vaccineReminderText()) + ' <span style="cursor:pointer;text-decoration:underline;color:var(--accent-dark);font-weight:700;" onclick="openVaccineMsgModal()">שינוי</span></div>'
+    + '<div style="font-weight:800;margin-bottom:6px;">🔔 הגיע הזמן (' + due.length + ')</div>'
+    + (due.length ? due.map(s=>row(s,'due')).join('')
+                  : '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">אין כרגע אף ארנב שעברו ממנו חודשיים וחצי.</div>')
+    + '<div style="font-weight:800;margin:16px 0 6px;">⏳ בדרך (' + upcoming.length + ')</div>'
+    + (upcoming.length ? upcoming.map(s=>row(s,'upcoming')).join('')
+                       : '<div style="font-size:12.5px;color:var(--muted);">אין מכירות ארנבים ממתינות.</div>')
+    + (noPhone.length ? '<div style="font-weight:800;margin:16px 0 6px;">⚠️ בלי טלפון (' + noPhone.length + ')</div>'
+        + '<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">קניות ארנב שאי אפשר לשלוח אליהן תזכורת כי לא נרשם מספר טלפון.</div>'
+        + noPhone.map(s=>'<div style="border:1px dashed var(--border);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:12.5px;">' + escHtml(who(s)) + ' · נקנה ' + escHtml(s.date) + '</div>').join('') : '')
+    + (sent.length ? '<div style="font-weight:800;margin:16px 0 6px;">✅ נשלחו (' + sent.length + ')</div>'
+        + sent.sort((a,b)=>b.vaccineReminderSentAt-a.vaccineReminderSentAt).map(s=>'<div style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>' + escHtml(who(s)) + ' · נקנה ' + escHtml(s.date) + '</span><span style="color:var(--muted);cursor:pointer;text-decoration:underline;" onclick="markVaccineReminderSent(\'' + escAttr(s.id) + '\', false)">בטל סימון</span></div>').join('') : '')
+  + '</div>';
+}
+
+/* ---------- חלוקת כסף - רק מכירות רגילות ---------- */
+const PAYOUTS_KEY = 'store-payouts';
+const COST_SETTINGS_KEY = 'store-costs'; // עלויות הקנייה, נערכות במסך המחירון
+const VAT_RATE_STORE = 0.18;
+const FREE_SALE_LABEL = 'מכירות בסכום חופשי (אין להן עלות מוצר)';
+let payouts = [];
+const DEFAULT_COST_MAP = {
+  'תוכון מותאם לאילוף כולל כלוב': { animal:35, cage:14 },
+  '2 תוכונים מותאמים לאילוף כולל כלוב': { animal:65, cage:14 },
+  'קוקטייל כולל כלוב': { animal:120, cage:25 },
+  'קוואקר כולל כלוב': { animal:67, cage:18 },
+  'ארנב כולל כלוב נסורת ואוכל': { animal:55.8, cage:20 },
+  'ארנב ננסי הולנדי ישראלי כולל כלוב נסורת ואוכל': { animal:null, cage:20 },  // cage identical to regular ארנב; purchase cost of the animal itself not yet set - update in admin cost settings
+  'ארנב ננסי הולנדי ישראלי צעיר כולל כלוב נסורת ואוכל': { animal:null, cage:20 },  // same cage as the adult dwarf; purchase cost not yet set
+  'שרקן כולל כלוב נסורת ואוכל': { animal:60.8, cage:20 },
+  '2 אוגרים כולל כלוב': { animal:null, cage:null },
+  '2 תוכונים לא מותאמים לאילוף כולל כלוב': { animal:65, cage:14 },
+  '2 ארנבות כולל כלוב מוגדל': { animal:84, cage:35 },
+  '2 ארנבים ננסי הולנדי ישראלי כולל כלוב מוגדל': { animal:null, cage:35 },  // purchase cost not yet set - update in admin cost settings
+  '2 שרקנים כולל כלוב מוגדל': { animal:94, cage:35 },
+  'חבילת מזון לתוכים (1 יח\')': 3,
+  '3 חבילות מזון לתוכים': 9,
+  '6 חבילות מזון לתוכים': 18,
+  'שק מזון לתוכים (20 ק"ג)': 75,
+  'חבילת מזון למכרסמים (1 יח\')': 2.8,
+  '3 חבילות מזון למכרסמים': 8.4,
+  '6 חבילות מזון למכרסמים': 16.8,
+  'שק מזון למכרסמים (25 ק"ג)': 70,
+  'נסורת פשוטה - 1 יח\'': 2,
+  'נסורת פשוטה - 2 יח\'': 4,
+  'נסורת פשוטה - 4 יח\'': 8,
+  'נסורת איכותית (10 ליטר)': 17,
+  'שק נסורת איכותית (15 ק"ג)': 50,
+  'תא הטלה': null,
+  'כלי אוכל גדול לארנב': null,
+  'כלי אוכל קטן לארנב': null,
+  'מתקן שתייה לארנב 250 מ"ל': null,
+  'מתקן שתייה לארנב 500 מ"ל': null,
+  'כלי אוכל גדול לתוכי': null,
+  'כלי אוכל ענק לתוכי': null,
+  'כלי שתייה קטן': null,
+  'כלי שתייה גדול לתוכי בינוני': null,
+  'כלי שתייה גדול לתוכי': null,
+  'כלי שתייה ענק לתוכי': null
+};
+let costSettings = JSON.parse(JSON.stringify(DEFAULT_COST_MAP));
+async function loadCostSettings(){
+  // עלויות שנשמרו במסך המחירון גוברות על ברירות המחדל
+  let saved = {};
+  try{
+    const res = await window.storage.get(COST_SETTINGS_KEY, true);
+    saved = (res && res.value) ? (JSON.parse(res.value) || {}) : {};
+  }catch(e){ saved = {}; }
+  costSettings = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_COST_MAP)), saved);
+  markSyncedObject(COST_SETTINGS_KEY, saved);
+}
+async function saveCostSettings(){
+  try{ await reconcileObjectStore(COST_SETTINGS_KEY, costSettings); }
+  catch(e){ showToast('שגיאה בשמירת העלויות'); }
+}
+// עלות ליחידה: מספר אחד שנשמר במחירון, או (בברירות המחדל) עלות בעל חיים + כלוב כולל מע"מ
+function unitCostFor(name){
+  const c = costSettings[name];
+  if(c == null) return null;
+  if(typeof c === 'number') return c;
+  const animal = (c.animal != null) ? c.animal : null;
+  const cage = (c.cage != null) ? c.cage : null;
+  if(animal == null && cage == null) return null;
+  return (animal||0) + (cage||0)*(1+VAT_RATE_STORE);
+}
+function costInputValue(name){
+  const u = unitCostFor(name);
+  return u == null ? '' : Math.round(u*100)/100;
+}
+// עלות המוצרים של מכירה בודדת, וגם אילו פריטים בה אין להם עלות מוגדרת
+function saleProductCost(s){
+  let cost = 0; const missing = [];
+  if(s.animalType){
+    const u = unitCostFor(s.animalType);
+    if(u == null) missing.push(s.animalType); else cost += u * (s.animalQty||1);
+  }
+  (s.foodItems||[]).forEach(f=>{
+    const u = unitCostFor(f.type);
+    if(u == null) missing.push(f.type); else cost += u * (f.quantity||1);
+  });
+  // מכירה בסכום חופשי אינה פריט מהקטלוג, ולכן אין לה עלות מוגדרת
+  // כל המכירות בסכום חופשי נאספות לשורה אחת, כי לאף אחת מהן לא תהיה עלות אוטומטית
+  (s.freeItems||[]).forEach(f=>{ if((f.amount||0) > 0) missing.push(FREE_SALE_LABEL); });
+  return { cost: cost, missing: missing };
+}
+function payoutTotals(){
+  const sales = (storeSales||[]).filter(s=>!s.cancelled);
+  let revenue = 0, productCost = 0; const missing = {};
+  sales.forEach(s=>{
+    revenue += (s.totalPrice||0);
+    const r = saleProductCost(s);
+    productCost += r.cost;
+    r.missing.forEach(n=>{ missing[n] = (missing[n]||0) + 1; });
+  });
+  const distributed = (payouts||[]).reduce((a,p)=>a + (p.amount||0), 0);
+  const base = revenue - productCost;
+  return { revenue: revenue, productCost: productCost, base: base, distributed: distributed,
+           remaining: base - distributed, missing: missing, salesCount: sales.length };
+}
+async function loadPayouts(){
+  try{
+    const res = await window.storage.get(PAYOUTS_KEY, true);
+    payouts = res && res.value ? JSON.parse(res.value) : [];
+    if(!Array.isArray(payouts)) payouts = [];
+  }catch(e){ payouts = []; }
+  markSyncedArray(PAYOUTS_KEY, payouts);
+}
+async function savePayouts(){
+  try{ payouts = await reconcileArrayStore(PAYOUTS_KEY, payouts); }
+  catch(e){ showToast('שגיאה בשמירת החלוקה'); }
+}
+
+async function addPayout(){
+  if(!isAdminRole()){ showToast('רק מנהל יכול לרשום חלוקה'); return; }
+  const dateEl = document.getElementById('payoutDate');
+  const amtEl = document.getElementById('payoutAmount');
+  const toEl = document.getElementById('payoutTo');
+  const noteEl = document.getElementById('payoutNote');
+  const amount = parseFloat(amtEl ? amtEl.value : '');
+  if(isNaN(amount) || amount <= 0){ showToast('יש להזין סכום'); return; }
+  const t = payoutTotals();
+  const rec = {
+    id: genId(),
+    date: (dateEl && dateEl.value) ? dateEl.value : todayStr(),
+    amount: amount,
+    to: toEl ? toEl.value.trim() : '',
+    note: noteEl ? noteEl.value.trim() : '',
+    createdByUsername: currentUser ? currentUser.username : '',
+    createdAt: Date.now()
+  };
+  // אם החלוקה גדולה ממה שנשאר, מבקשים אישור במקום לחסום - לפעמים מחלקים מראש
+  const doSave = async ()=>{
+    payouts.push(rec);
+    await savePayouts();
+    if(amtEl) amtEl.value = '';
+    if(toEl) toEl.value = '';
+    if(noteEl) noteEl.value = '';
+    showToast('נרשמה חלוקה');
+    renderPayouts();
+  };
+  if(amount > t.remaining){
+    showConfirm('הסכום גדול ממה שנשאר לחלוקה (' + Math.round(t.remaining) + ' ש"ח). לרשום בכל זאת?', doSave);
+  } else { await doSave(); }
+}
+async function deletePayout(id){
+  if(!isAdminRole()){ showToast('רק מנהל יכול למחוק'); return; }
+  showConfirm('למחוק את רישום החלוקה?', async ()=>{
+    payouts = payouts.filter(p=>p.id !== id);
+    await savePayouts();
+    showToast('נמחק');
+    renderPayouts();
+  });
+}
+
+function renderPayouts(){
+  const el = document.getElementById('payoutsContent');
+  if(!el) return;
+  if(!isAdminRole()){ el.innerHTML = ''; return; }
+  const nis = n => Math.round(n).toLocaleString('he-IL');
+  const t = payoutTotals();
+  const missingNames = Object.keys(t.missing);
+  const list = (payouts||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
+  const row = (label, val, muted) => `<div style="display:flex;justify-content:space-between;padding:4px 0;${muted?'color:var(--muted);':''}"><span>${label}</span><b>${val}</b></div>`;
+  let html = `<div class="card">`
+    + `<div style="font-weight:800;margin-bottom:4px;">חלוקת כסף - מכירות רגילות</div>`
+    + `<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">החישוב לפי כל המכירות שלא בוטלו, פחות עלות המוצרים שהוגדרה במחירון.</div>`
+    + row('מחזור (' + t.salesCount + ' מכירות)', nis(t.revenue) + ' ₪')
+    + row('עלות מוצרים', '-' + nis(t.productCost) + ' ₪', true)
+    + `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);"><span>רווח אחרי עלות מוצרים</span><b>${nis(t.base)} ₪</b></div>`
+    + row('חולק עד כה', '-' + nis(t.distributed) + ' ₪', true)
+    + `<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid var(--border);font-size:16px;"><span><b>נשאר לחלק</b></span><b style="color:${t.remaining < 0 ? 'var(--danger)' : 'var(--accent-dark)'};">${nis(t.remaining)} ₪</b></div>`
+    + (t.remaining < 0 ? `<div style="font-size:12.5px;color:var(--danger);">חולק יותר ממה שנצבר - הסכום השלילי הוא עודף שחולק</div>` : '')
+    + `</div>`;
+  if(missingNames.length){
+    html += `<div class="card" style="border:1px solid var(--danger);">`
+      + `<div style="font-weight:700;margin-bottom:4px;">עלויות חסרות - הרווח כאן גבוה מהאמת</div>`
+      + `<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">לפריטים הבאים אין עלות מוגדרת, ולכן הם נחשבים כאילו עלו 0. את העלויות מגדירים במסך "מחירון". למכירה בסכום חופשי אין עלות אוטומטית.</div>`
+      + missingNames.map(n=>`<div style="font-size:12.5px;">${escHtml(n)} - ${t.missing[n]} פעמים</div>`).join('')
+      + `</div>`;
+  }
+  html += `<div class="card">`
+    + `<div style="font-weight:700;margin-bottom:8px;">רישום חלוקה חדשה</div>`
+    + `<div class="field"><label>תאריך</label><input type="date" id="payoutDate" value="${todayStr()}"></div>`
+    + `<div class="field"><label>סכום שחולק (₪)</label><input type="number" id="payoutAmount" min="0" step="any"></div>`
+    + `<div class="field"><label>למי חולק</label><input id="payoutTo" placeholder='שם'></div>`
+    + `<div class="field"><label>הערה</label><input id="payoutNote" placeholder='לא חובה'></div>`
+    + `<button class="btn-primary" style="width:100%;" onclick="addPayout()">רשום חלוקה</button>`
+    + `</div>`;
+  html += `<div class="card">`
+    + `<div style="font-weight:700;margin-bottom:8px;">חלוקות שנרשמו</div>`
+    + (list.length ? list.map(p=>`<div style="border-bottom:1px solid var(--border);padding:7px 0;">`
+        + `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;">`
+          + `<div style="font-weight:600;">${escHtml(p.to || 'ללא שם')}</div>`
+          + `<div style="font-weight:800;">${nis(p.amount||0)} ₪</div>`
+        + `</div>`
+        + `<div style="font-size:12px;color:var(--muted);margin-top:2px;">${escHtml(p.date||'')}${p.note ? ' · ' + escHtml(p.note) : ''}${p.createdByUsername ? ' · ' + escHtml(p.createdByUsername) : ''}`
+          + ` · <span style="cursor:pointer;text-decoration:underline;color:var(--danger);" onclick="deletePayout('${escAttr(p.id)}')">מחק</span></div>`
+      + `</div>`).join('') : `<div style="font-size:12.5px;color:var(--muted);">עוד לא נרשמה חלוקה</div>`)
+    + `</div>`;
+  el.innerHTML = html;
+}
+
+/* ---------- tabs + init ---------- */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    ['sale','history','prices','users','monthly','vaccine','payouts'].forEach(name=>{
+      const el = document.getElementById('tab-'+name);
+      if(el) el.style.display = (tab.dataset.tab===name) ? '' : 'none';
+    });
+    if(tab.dataset.tab==='history') renderHistory();
+    if(tab.dataset.tab==='prices') renderPricesEditor();
+    if(tab.dataset.tab==='users') renderUsersList();
+      if(tab.dataset.tab === 'monthly') renderMonthlySalesReport();
+      if(tab.dataset.tab === 'vaccine') renderVaccineReminders();
+      if(tab.dataset.tab === 'payouts') renderPayouts();
+  });
+});
+
+async function initAppData(){
+  document.getElementById('subtitle').textContent = 'טוען נתונים...';
+  await loadStorePrices();
+  await loadStoreCustomCatalog();
+  await loadStoreSales();
+  await loadVaccineMsg();
+  await loadCostSettings();
+  await loadPayouts();
+  populateSaleForm();
+  maybeShowVaccineMsgIntro();
+  document.getElementById('subtitle').textContent = 'רישום מכירות בחנות';
+}
+
+
+
+/* ---------- דוח מכירות רגילות לפי חודש (מחזור בלבד, למנהלים) ----------
+   בכוונה בלי עמודת רווח: לרוב המוצרים כאן לא מוגדרת עלות במחירון, ולכן כל "רווח" שהיה מוצג
+   כאן היה מנופח ומטעה. מכירות מבוטלות לא נכללות בשום סכום. */
+function monthlyStoreSalesRows(){
+  const live = (storeSales||[]).filter(s=>!s.cancelled);
+  const byMonth = {};
+  live.forEach(s=>{
+    const m = (s.date||'').slice(0,7) || 'ללא תאריך';
+    if(!byMonth[m]) byMonth[m] = { month:m, count:0, revenue:0, sellers:{} };
+    const b = byMonth[m];
+    b.count++;
+    b.revenue += (s.totalPrice||0);
+    const who = s.createdByUsername || 'לא צוין';
+    b.sellers[who] = (b.sellers[who]||0) + (s.totalPrice||0);
+  });
+  return Object.values(byMonth).sort((a,b)=>b.month.localeCompare(a.month));
+}
+const HEB_MONTH_NAMES = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+function monthLabelHe(m){
+  if(!m || m.length!==7) return m || '';
+  const parts = m.split('-');
+  const idx = parseInt(parts[1],10)-1;
+  return (HEB_MONTH_NAMES[idx]||parts[1]) + ' ' + parts[0];
+}
+// אילו חודשים פתוחים כרגע בדוח - נשמר רק בזיכרון, כדי שרינדור מחדש לא יסגור מה שפתחת
+const expandedSalesMonths = new Set();
+function toggleSalesMonth(month){
+  if(expandedSalesMonths.has(month)) expandedSalesMonths.delete(month);
+  else expandedSalesMonths.add(month);
+  renderMonthlySalesReport();
+}
+// תיאור מה נמכר: גם פריט מהקטלוג, גם מזון, וגם מכירה בסכום חופשי (שם המוצר יושב ב-freeItems)
+function saleItemsLabel(s){
+  const parts = [];
+  if(s.animalType) parts.push(s.animalType + (s.animalQty>1 ? ' x'+s.animalQty : ''));
+  (s.foodItems||[]).forEach(f=>parts.push(f.type + (f.quantity>1 ? ' x'+f.quantity : '')));
+  (s.freeItems||[]).forEach(f=>parts.push(f.description || 'פריט ללא תיאור'));
+  return parts.length ? parts.join(' · ') : 'ללא פירוט';
+}
+function salesOfMonthHtml(month){
+  const nis = n => Math.round(n).toLocaleString('he-IL');
+  const list = (storeSales||[]).filter(s=>!s.cancelled && (s.date||'').slice(0,7)===month)
+                               .sort((a,b)=>(b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
+  if(!list.length) return '';
+  return '<div style="margin-top:8px;border-top:1px dashed var(--border);padding-top:8px;">'
+    + list.map(s=>'<div style="padding:7px 0;border-bottom:1px solid var(--border);">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;">'
+          + '<div style="font-weight:600;font-size:13px;">' + escHtml((s.customer||'').trim() || 'ללא שם') + '</div>'
+          + '<div style="font-weight:700;font-size:13px;">' + nis(s.totalPrice||0) + ' ₪</div>'
+        + '</div>'
+        + '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">' + escHtml(saleItemsLabel(s)) + '</div>'
+        + '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + escHtml(s.date||'')
+          + (s.customerPhone ? ' · <a href="tel:' + escAttr(String(s.customerPhone).replace(/-/g,'')) + '" style="color:var(--accent-dark);font-weight:700;">' + escHtml(s.customerPhone) + '</a>' : '')
+          + (s.createdByUsername ? ' · ' + escHtml(s.createdByUsername) : '')
+        + '</div>'
+      + '</div>').join('')
+  + '</div>';
+}
+function renderMonthlySalesReport(){
+  const el = document.getElementById('monthlySalesContent');
+  if(!el) return;
+  if(!isAdminRole()){ el.innerHTML = '<div class="card">הדוח הזה זמין למנהלים בלבד.</div>'; return; }
+  const rows = monthlyStoreSalesRows();
+  const cancelledCount = (storeSales||[]).filter(s=>s.cancelled).length;
+  if(rows.length===0){ el.innerHTML = '<div class="card">אין עדיין מכירות רשומות.</div>'; return; }
+  const totalRev = rows.reduce((a,r)=>a+r.revenue,0);
+  const totalCount = rows.reduce((a,r)=>a+r.count,0);
+  const nis = n => Math.round(n).toLocaleString('he-IL');
+  el.innerHTML = '<div class="card">'
+    + '<div style="font-weight:800;margin-bottom:4px;">📅 מכירות רגילות לפי חודש</div>'
+    + '<div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">מחזור בלבד. מכירות מבוטלות לא נכללות. לחיצה על חודש פותחת את כל המכירות שבו.</div>'
+    + rows.map(r=>{
+        const open = expandedSalesMonths.has(r.month);
+        return '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;cursor:pointer;" onclick="toggleSalesMonth(\'' + r.month + '\')">'
+          + '<div style="font-weight:700;">' + (open ? '▾' : '▸') + ' ' + escHtml(monthLabelHe(r.month)) + '</div>'
+          + '<div style="font-weight:800;">' + nis(r.revenue) + ' ₪</div>'
+        + '</div>'
+        + '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">' + r.count + ' מכירות · ממוצע ' + nis(r.revenue/r.count) + ' ₪ למכירה</div>'
+        + '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">' + Object.keys(r.sellers).map(k=>escHtml(k) + ': ' + nis(r.sellers[k]) + ' ₪').join(' · ') + '</div>'
+        + (open ? salesOfMonthHtml(r.month) : '')
+      + '</div>';
+      }).join('')
+    + '<div class="total-price-box" style="text-align:right;margin-top:10px;">'
+      + '<div style="font-weight:800;">סה"כ ' + totalCount + ' מכירות · ' + nis(totalRev) + ' ₪</div>'
+      + (cancelledCount ? '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + cancelledCount + ' מכירות מבוטלות לא נכללו</div>' : '')
+    + '</div>'
+  + '</div>';
+}
+</script>
+</body></html>
