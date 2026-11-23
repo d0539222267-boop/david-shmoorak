@@ -197,9 +197,20 @@
         <label>בעל חיים (לא חובה - אפשר לדלג ולהשתמש רק בתיאור חופשי למטה)</label>
         <select id="saleAnimalType" onchange="updateSaleTotal()"></select>
       </div>
-      <div class="field" id="saleAnimalQtyWrap">
-        <label>כמות</label>
-        <input type="number" id="saleAnimalQty" min="1" value="1" oninput="updateSaleTotal()">
+      <div class="row2" id="saleAnimalQtyWrap">
+        <div class="field">
+          <label>כמות</label>
+          <input type="number" id="saleAnimalQty" min="1" value="1" oninput="updateSaleTotal()">
+        </div>
+        <div class="field">
+          <label>מחיר ליחידה (₪)</label>
+          <input type="number" id="saleAnimalPrice" min="0" oninput="updateSaleTotal()">
+        </div>
+      </div>
+      <div class="field">
+        <label>כלוב (לא חובה) - המחיר משתנה, רושמים אותו כאן</label>
+        <div id="saleCageRows"></div>
+        <div class="add-animal" onclick="addSaleCageRow()">+ הוסף כלוב</div>
       </div>
       <div class="field">
         <label>מזון / אביזרים מהמחירון (לא חובה)</label>
@@ -212,6 +223,7 @@
         <div class="add-animal" onclick="addSaleFreeRow()">+ הוסף פריט במלל חופשי</div>
       </div>
       <div class="total-price-box" id="saleTotalBox">סה"כ למכירה: 0 ₪</div>
+      <div id="saleProfitBox" style="display:none;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:6px;font-size:14px;"></div>
       <button class="btn-primary" style="margin-top:12px;width:100%;" onclick="submitSale()">✅ בצע מכירה</button>
     </div>
   </div>
@@ -228,6 +240,7 @@
         <select id="newStoreProductCategory">
           <option value="animal">בעל חיים</option>
           <option value="food">מזון / אביזר</option>
+          <option value="cage">כלוב (עלות בלבד)</option>
         </select>
       </div>
       <div class="row2"><div class="field"><label>מחיר מכירה (₪)</label><input type="number" id="newStoreProductPrice" min="0"></div><div class="field"><label>עלות קנייה (₪, לא חובה)</label><input type="number" id="newStoreProductCost" min="0" step="any"></div></div>
@@ -239,6 +252,9 @@
       <div id="animalPricesList"></div>
       <div style="font-weight:800;margin:16px 0 8px;">מחירי מזון ואביזרים</div>
       <div id="foodPricesList"></div>
+      <div style="font-weight:800;margin:16px 0 4px;">כלובים - מחיר עלות בלבד</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">מחיר המכירה של כלוב משתנה, ולכן רושמים אותו בכל מכירה. כאן רק העלות שלך.</div>
+      <div id="cageCostsList"></div>
       <button class="btn-primary" style="margin-top:12px;" onclick="saveStorePrices()">💾 שמור מחירון ועלויות</button>
     </div>
   </div>
@@ -473,45 +489,74 @@ function closeConfirm(result){
 function genId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
 /* ---------- product catalog ---------- */
+// בעלי חיים בלבד (בלי כלוב). הכלוב נרשם בנפרד בשורת "כלוב" במכירה.
 const ANIMAL_OPTIONS = [
-  'תוכון מותאם לאילוף כולל כלוב',
-  '2 תוכונים מותאמים לאילוף כולל כלוב',
-  'קוקטייל כולל כלוב',
-  'קוואקר כולל כלוב',
-  'ארנב כולל כלוב נסורת ואוכל',
-  'ארנב ננסי הולנדי ישראלי כולל כלוב נסורת ואוכל',
-  'שרקן כולל כלוב נסורת ואוכל',
-  '2 אוגרים כולל כלוב',
-  '2 תוכונים לא מותאמים לאילוף כולל כלוב',
-  '2 ארנבות כולל כלוב מוגדל',
-  '2 שרקנים כולל כלוב מוגדל'
+  'תוכון מותאם לאילוף',
+  '2 תוכונים מותאמים לאילוף',
+  '2 תוכונים לא מותאמים לאילוף',
+  'קוקטייל',
+  'קוואקר',
+  'ארנב',
+  'ארנב ננסי הולנדי ישראלי',
+  '2 ארנבות',
+  'שרקן',
+  '2 שרקנים',
+  '2 אוגרים'
+];
+// כלובים: רק מחיר עלות קבוע. מחיר המכירה משתנה ונרשם בכל מכירה.
+const CAGE_OPTIONS = [
+  'כלוב אוגרים (B200)',
+  'כלוב לתוכים (A309)',
+  'כלוב תוכונים (סיני קטן)',
+  'כלוב ארנב ננסי R1',
+  'כלוב ארנב ננסי R2',
+  'כלוב לקוואקר (A309)',
+  'כלוב לקוקטייל (A309)',
+  'כלוב על עגלה',
+  'כלוב של אילן'
 ];
 const FOOD_OPTIONS = [
-  'חבילת מזון לתוכים (1 יח\')',
-  '3 חבילות מזון לתוכים',
-  '6 חבילות מזון לתוכים',
-  'שק מזון לתוכים (20 ק"ג)',
-  'חבילת מזון למכרסמים (1 יח\')',
-  '3 חבילות מזון למכרסמים',
-  '6 חבילות מזון למכרסמים',
-  'שק מזון למכרסמים (25 ק"ג)',
-  'נסורת פשוטה - 1 יח\'',
-  'נסורת פשוטה - 2 יח\'',
-  'נסורת פשוטה - 4 יח\'',
-  'נסורת איכותית (10 ליטר)',
-  'שק נסורת איכותית (15 ק"ג)',
-  'תא הטלה',
-  'כלי אוכל גדול לארנב',
-  'כלי אוכל קטן לארנב',
-  'מתקן שתייה לארנב 250 מ"ל',
-  'מתקן שתייה לארנב 500 מ"ל',
-  'כלי אוכל גדול לתוכי',
-  'כלי אוכל ענק לתוכי',
-  'כלי שתייה קטן',
-  'כלי שתייה גדול לתוכי בינוני',
-  'כלי שתייה גדול לתוכי',
-  'כלי שתייה ענק לתוכי'
+  'אספסת - שקית אחת',
+  'אספסת - 2 שקיות',
+  'נסורת פשוטה - שקית אחת',
+  'נסורת פשוטה - 2 שקיות',
+  'נסורת איכותית 5 ק"ג',
+  'נסורת איכותית 15 ק"ג',
+  'שקית מזון לתוכים - אחת',
+  'שקיות מזון לתוכים - 3',
+  'שקית מזון לארנבים - אחת',
+  'שקיות מזון לארנבים - 3',
+  'שק מזון לתוכים 25 ק"ג',
+  'שק מזון לארנבים 25 ק"ג',
+  'מברשת לארנב',
+  'כלי אוכל לארנב',
+  'מוצץ שתייה לארנב 250 מ"ל',
+  'מוצץ שתייה לארנב 500 מ"ל',
+  'מתקן שתייה לתוכים 110 מ"ל',
+  'מתקן שתייה קטן 50 מ"ל',
+  'אבן מינרלים לתוכים'
 ];
+// מחירי מכירה התחלתיים (אפשר לשנות במסך "מחירון")
+const DEFAULT_FOOD_PRICES = {
+  'אספסת - שקית אחת': 30,
+  'אספסת - 2 שקיות': 50,
+  'נסורת פשוטה - שקית אחת': 15,
+  'נסורת פשוטה - 2 שקיות': 25,
+  'נסורת איכותית 5 ק"ג': 60,
+  'נסורת איכותית 15 ק"ג': 160,
+  'שקית מזון לתוכים - אחת': 15,
+  'שקיות מזון לתוכים - 3': 30,
+  'שקית מזון לארנבים - אחת': 15,
+  'שקיות מזון לארנבים - 3': 30,
+  'שק מזון לתוכים 25 ק"ג': 160,
+  'שק מזון לארנבים 25 ק"ג': 160,
+  'מברשת לארנב': 15,
+  'כלי אוכל לארנב': 30,
+  'מוצץ שתייה לארנב 250 מ"ל': 40,
+  'מוצץ שתייה לארנב 500 מ"ל': 50,
+  'מתקן שתייה לתוכים 110 מ"ל': 10,
+  'מתקן שתייה קטן 50 מ"ל': 5
+};
 /* ---------- this app's keys (all inside its own store_kv table) ---------- */
 const STORE_USERS_KEY = 'store-users';
 const STORE_SALES_KEY = 'store-sales';
@@ -585,6 +630,7 @@ async function attemptLogin(){
   document.getElementById('appRoot').style.display = '';
   document.getElementById('logoutLink').textContent = `👤 ${u.username} (${roleLabel(u.role)}) · התנתקות`;
   applyRoleVisibility();
+  const saleTab = document.querySelector('.tab[data-tab="sale"]'); if(saleTab) saleTab.click();
   initAppData();
 }
 document.getElementById('loginPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') attemptLogin(); });
@@ -692,6 +738,7 @@ async function loadStorePrices(){
   markSyncedObject(STORE_PRICES_KEY, storePrices);
   if(!storePrices.animalPrices) storePrices.animalPrices = {};
   if(!storePrices.foodPrices) storePrices.foodPrices = {};
+  Object.keys(DEFAULT_FOOD_PRICES).forEach(k=>{ if(storePrices.foodPrices[k] === undefined) storePrices.foodPrices[k] = DEFAULT_FOOD_PRICES[k]; });
 }
 async function saveStorePrices(){
   if(!isAdminRole()){ showToast('אין לך הרשאה לערוך מחירים'); return; }
@@ -730,15 +777,18 @@ async function loadStoreCustomCatalog(){
   markSyncedObject(STORE_CUSTOM_CATALOG_KEY, storeCustomCatalog);
   if(!Array.isArray(storeCustomCatalog.animals)) storeCustomCatalog.animals = [];
   if(!Array.isArray(storeCustomCatalog.food)) storeCustomCatalog.food = [];
+  if(!Array.isArray(storeCustomCatalog.cages)) storeCustomCatalog.cages = [];
 }
 async function saveStoreCustomCatalog(){
   try{ storeCustomCatalog = await reconcileObjectStore(STORE_CUSTOM_CATALOG_KEY, storeCustomCatalog); }
   catch(e){ showToast('שגיאה בשמירת רשימת המוצרים'); }
   if(!Array.isArray(storeCustomCatalog.animals)) storeCustomCatalog.animals = [];
   if(!Array.isArray(storeCustomCatalog.food)) storeCustomCatalog.food = [];
+  if(!Array.isArray(storeCustomCatalog.cages)) storeCustomCatalog.cages = [];
 }
 function storeAnimalCatalog(){ return [...ANIMAL_OPTIONS, ...storeCustomCatalog.animals]; }
 function storeFoodCatalog(){ return [...FOOD_OPTIONS, ...storeCustomCatalog.food]; }
+function storeCageCatalog(){ return [...CAGE_OPTIONS, ...(storeCustomCatalog.cages||[])]; }
 async function addStoreCustomProduct(){
   if(!isAdminRole()){ showToast('אין לך הרשאה להוסיף מוצרים'); return; }
   const nameEl = document.getElementById('newStoreProductName');
@@ -748,10 +798,12 @@ async function addStoreCustomProduct(){
   const category = categoryEl.value;
   const price = parseFloat(priceEl.value) || 0;
   if(!name){ showToast('נא להזין שם מוצר'); return; }
-  if(storeAnimalCatalog().includes(name) || storeFoodCatalog().includes(name)){ showToast('מוצר בשם הזה כבר קיים ברשימה'); return; }
-  if(category==='animal') storeCustomCatalog.animals.push(name); else storeCustomCatalog.food.push(name);
+  if(storeAnimalCatalog().includes(name) || storeFoodCatalog().includes(name) || storeCageCatalog().includes(name)){ showToast('מוצר בשם הזה כבר קיים ברשימה'); return; }
+  if(category==='animal') storeCustomCatalog.animals.push(name);
+  else if(category==='cage') storeCustomCatalog.cages.push(name);
+  else storeCustomCatalog.food.push(name);
   await saveStoreCustomCatalog();
-  if(category==='animal') storePrices.animalPrices[name] = price; else storePrices.foodPrices[name] = price;
+  if(category==='animal') storePrices.animalPrices[name] = price; else if(category==='food') storePrices.foodPrices[name] = price;
   const costRaw = document.getElementById('newStoreProductCost').value.trim();
   if(costRaw !== '' && !isNaN(parseFloat(costRaw))){ costSettings[name] = parseFloat(costRaw); await saveCostSettings(); }
   document.getElementById('newStoreProductCost').value = '';
@@ -765,6 +817,7 @@ async function deleteStoreCustomProduct(category, name){
   if(!isAdminRole()){ showToast('אין לך הרשאה למחוק מוצרים'); return; }
   showConfirm(`למחוק את "${name}" מרשימת המוצרים?`, async ()=>{
     if(category==='animal') storeCustomCatalog.animals = storeCustomCatalog.animals.filter(n=>n!==name);
+    else if(category==='cage') storeCustomCatalog.cages = storeCustomCatalog.cages.filter(n=>n!==name);
     else storeCustomCatalog.food = storeCustomCatalog.food.filter(n=>n!==name);
     await saveStoreCustomCatalog();
     if(category==='animal') delete storePrices.animalPrices[name]; else delete storePrices.foodPrices[name];
@@ -795,21 +848,65 @@ function renderPricesEditor(){
       ${storeCustomCatalog.food.includes(t) ? `<button class="icon-btn" onclick="deleteStoreCustomProduct('food','${escAttr(t)}')">🗑️</button>` : ''}
     </div>
   `).join('');
+  const cg = document.getElementById('cageCostsList');
+  if(cg) cg.innerHTML = storeCageCatalog().map(t=>`
+    <div class="row2" style="align-items:center;">
+      <div style="flex:2;font-size:13.5px;">${escHtml(t)}</div>
+      <input type="number" class="cost-item" data-type="${escAttr(t)}" min="0" step="any" placeholder="עלות" value="${costInputValue(t)}" style="flex:1;" title="עלות קנייה">
+      ${(storeCustomCatalog.cages||[]).includes(t) ? `<button class="icon-btn" onclick="deleteStoreCustomProduct('cage','${escAttr(t)}')">🗑️</button>` : ''}
+    </div>
+  `).join('');
 }
 
 /* ---------- sale (point-of-sale) screen ---------- */
 let saleFoodRowCounter = 0;
 function populateSaleForm(){
   const sel = document.getElementById('saleAnimalType');
-  sel.innerHTML = '<option value="">— ללא בעל חיים (ציוד בלבד) —</option>' +
-    storeAnimalCatalog().map(t=>`<option value="${escAttr(t)}">${t} — ${storePrices.animalPrices[t]||0} ₪</option>`).join('');
+  sel.innerHTML = '<option value="">— ללא בעל חיים —</option>' +
+    storeAnimalCatalog().map(t=>`<option value="${escAttr(t)}">${escHtml(t)}${storePrices.animalPrices[t] ? ' — ' + storePrices.animalPrices[t] + ' ₪' : ''}</option>`).join('');
+  sel.onchange = ()=>{ document.getElementById('saleAnimalPrice').value = sel.value ? (storePrices.animalPrices[sel.value]||'') : ''; updateSaleTotal(); };
   document.getElementById('saleFoodRows').innerHTML = '';
+  document.getElementById('saleCageRows').innerHTML = '';
   updateSaleTotal();
+}
+let saleCageRowCounter = 0;
+function addSaleCageRow(){
+  saleCageRowCounter++;
+  const id = 'scrow'+saleCageRowCounter;
+  const opts = storeCageCatalog().map(c=>`<option value="${escAttr(c)}">${escHtml(c)}</option>`).join('');
+  document.getElementById('saleCageRows').insertAdjacentHTML('beforeend', `
+    <div class="animal-item" data-cage-row-id="${id}">
+      <div class="animal-row">
+        <select class="saleCageTypeSelect" onchange="updateSaleTotal()" style="flex:2;">${opts}</select>
+        <button type="button" class="remove-animal-btn" onclick="removeSaleCageRow('${id}')">✕</button>
+      </div>
+      <div class="animal-row" style="margin-top:6px;">
+        <input type="number" class="saleCageQtyInput" min="1" value="1" oninput="updateSaleTotal()" title="כמות" placeholder="כמות">
+        <input type="number" class="saleCagePriceInput" min="0" placeholder="מחיר מכירה ₪ ליחידה" oninput="updateSaleTotal()" style="flex:2;">
+      </div>
+    </div>
+  `);
+  updateSaleTotal();
+}
+function removeSaleCageRow(id){
+  const el = document.querySelector(`[data-cage-row-id="${id}"]`);
+  if(el) el.remove();
+  updateSaleTotal();
+}
+function collectSaleCageRows(){
+  const rows = [];
+  document.querySelectorAll('#saleCageRows .animal-item').forEach(r=>{
+    const type = r.querySelector('.saleCageTypeSelect').value;
+    const quantity = parseInt(r.querySelector('.saleCageQtyInput').value) || 1;
+    const price = Number(r.querySelector('.saleCagePriceInput').value) || 0;
+    rows.push({ type, quantity, price });
+  });
+  return rows;
 }
 function addSaleFoodRow(){
   saleFoodRowCounter++;
   const id = 'sfrow'+saleFoodRowCounter;
-  const opts = storeFoodCatalog().map(f=>`<option value="${escAttr(f)}">${f} — ${storePrices.foodPrices[f]||0} ₪</option>`).join('');
+  const opts = storeFoodCatalog().map(f=>`<option value="${escAttr(f)}">${escHtml(f)} — ${storePrices.foodPrices[f]||0} ₪</option>`).join('');
   document.getElementById('saleFoodRows').insertAdjacentHTML('beforeend', `
     <div class="animal-item" data-food-row-id="${id}">
       <div class="animal-row">
@@ -864,15 +961,58 @@ function collectSaleFreeRows(){
   });
   return rows;
 }
-function updateSaleTotal(){
+// בונה את המכירה מהטופס: מחיר ועלות לכל פריט, סה"כ, עלות כוללת ורווח.
+// העלות נשמרת על המכירה עצמה, כך ששינוי עלות בעתיד לא משנה מכירות שכבר נרשמו.
+function buildSaleFromForm(){
   const animalType = document.getElementById('saleAnimalType').value;
   const animalQty = parseInt(document.getElementById('saleAnimalQty').value) || 1;
+  const priceRaw = document.getElementById('saleAnimalPrice').value;
+  const animalPrice = animalType ? (priceRaw === '' ? (storePrices.animalPrices[animalType]||0) : (Number(priceRaw)||0)) : 0;
+  const missing = [];
+  let total = 0, cost = 0;
+  let animalCost = null;
+  if(animalType){
+    total += animalPrice * animalQty;
+    const u = unitCostFor(animalType);
+    if(u == null) missing.push(animalType); else { animalCost = u * animalQty; cost += animalCost; }
+  }
+  const cageItems = collectSaleCageRows().map(c=>{
+    const u = unitCostFor(c.type);
+    if(u == null) missing.push(c.type);
+    const lineCost = u == null ? null : u * c.quantity;
+    total += c.price * c.quantity; if(lineCost != null) cost += lineCost;
+    return { type:c.type, quantity:c.quantity, price:c.price, cost: lineCost };
+  });
+  const foodItems = collectSaleFoodRows().map(f=>{
+    const price = storePrices.foodPrices[f.type]||0;
+    const u = unitCostFor(f.type);
+    if(u == null) missing.push(f.type);
+    const lineCost = u == null ? null : u * f.quantity;
+    total += price * f.quantity; if(lineCost != null) cost += lineCost;
+    return { type:f.type, quantity:f.quantity, price, cost: lineCost };
+  });
+  const freeItems = collectSaleFreeRows();
+  freeItems.forEach(f=>{ total += (f.amount||0); if((f.amount||0) > 0) missing.push(FREE_SALE_LABEL); });
+  return { animalType, animalQty, animalPrice, animalCost, cageItems, foodItems, freeItems,
+           totalPrice: Math.round(total*100)/100, totalCost: Math.round(cost*100)/100,
+           profit: Math.round((total-cost)*100)/100, missingCosts: [...new Set(missing)] };
+}
+const nis2 = n => (Math.round((n||0)*100)/100).toLocaleString('he-IL');
+function profitHtml(totalPrice, totalCost, missingCosts){
+  const profit = (totalPrice||0) - (totalCost||0);
+  return `<div style="display:flex;justify-content:space-between;"><span>עלות (הוצאה)</span><b>${nis2(totalCost)} ₪</b></div>`
+    + `<div style="display:flex;justify-content:space-between;color:${profit<0?'var(--danger)':'var(--route)'};"><span>רווח</span><b>${nis2(profit)} ₪</b></div>`
+    + ((missingCosts&&missingCosts.length) ? `<div style="font-size:12px;color:var(--danger);margin-top:4px;">אין עלות מוגדרת ל: ${missingCosts.map(escHtml).join(', ')} - הרווח בפועל נמוך יותר</div>` : '');
+}
+function updateSaleTotal(){
+  const animalType = document.getElementById('saleAnimalType').value;
   document.getElementById('saleAnimalQtyWrap').style.display = animalType ? '' : 'none';
-  let total = 0;
-  if(animalType) total += (storePrices.animalPrices[animalType]||0) * animalQty;
-  collectSaleFoodRows().forEach(f=>{ total += (storePrices.foodPrices[f.type]||0) * f.quantity; });
-  collectSaleFreeRows().forEach(f=>{ total += (f.amount||0); });
-  document.getElementById('saleTotalBox').textContent = `סה"כ למכירה: ${total} ₪`;
+  const s = buildSaleFromForm();
+  document.getElementById('saleTotalBox').textContent = `סה"כ למכירה: ${nis2(s.totalPrice)} ₪`;
+  const pb = document.getElementById('saleProfitBox');
+  const hasItems = s.animalType || s.cageItems.length || s.foodItems.length || s.freeItems.length;
+  if(isAdminRole() && hasItems){ pb.style.display=''; pb.innerHTML = profitHtml(s.totalPrice, s.totalCost, s.missingCosts); }
+  else { pb.style.display='none'; pb.innerHTML=''; }
 }
 
 let storeSales = [];
@@ -893,30 +1033,30 @@ async function submitSale(){
   if(btn.disabled) return;
   const customer = document.getElementById('saleCustomer').value.trim();
   const customerPhone = document.getElementById('saleCustomerPhone').value.trim();
-  const animalType = document.getElementById('saleAnimalType').value;
-  const animalQty = parseInt(document.getElementById('saleAnimalQty').value) || 1;
-  const foodItems = collectSaleFoodRows();
-  const freeItems = collectSaleFreeRows();
-  if(!animalType && foodItems.length===0 && freeItems.length===0){ showToast('יש לבחור בעל חיים, מזון/אביזר, או להוסיף פריט במלל חופשי'); return; }
-  let totalPrice = 0;
-  if(animalType) totalPrice += (storePrices.animalPrices[animalType]||0) * animalQty;
-  foodItems.forEach(f=>{ totalPrice += (storePrices.foodPrices[f.type]||0) * f.quantity; });
-  freeItems.forEach(f=>{ totalPrice += (f.amount||0); });
+  const b = buildSaleFromForm();
+  if(!b.animalType && b.cageItems.length===0 && b.foodItems.length===0 && b.freeItems.length===0){ showToast('יש לבחור בעל חיים, כלוב, מזון/אביזר, או להוסיף פריט במלל חופשי'); return; }
+  if(b.cageItems.some(c=>!c.price)){ showToast('יש לרשום מחיר מכירה לכלוב'); return; }
+  if(b.animalType && !b.animalPrice){ showToast('יש לרשום מחיר לבעל החיים'); return; }
 
   btn.disabled = true;
   const sale = {
-    id: genId(), customer, customerPhone, animalType, animalQty: animalType ? animalQty : 0, foodItems, freeItems,
-    totalPrice, date: todayStr(), createdAt: Date.now(),
+    id: genId(), customer, customerPhone,
+    animalType: b.animalType, animalQty: b.animalType ? b.animalQty : 0, animalPrice: b.animalPrice, animalCost: b.animalCost,
+    cageItems: b.cageItems, foodItems: b.foodItems, freeItems: b.freeItems,
+    totalPrice: b.totalPrice, totalCost: b.totalCost, missingCosts: b.missingCosts,
+    date: todayStr(), createdAt: Date.now(),
     createdByUsername: currentUser ? currentUser.username : '', cancelled: false
   };
   storeSales.push(sale);
   await saveStoreSales();
 
-  showToast(`המכירה נשמרה - סה"כ ${totalPrice} ₪`);
+  showToast(isAdminRole() ? `המכירה נשמרה - סה"כ ${nis2(sale.totalPrice)} ₪ · רווח ${nis2(sale.totalPrice - sale.totalCost)} ₪` : `המכירה נשמרה - סה"כ ${nis2(sale.totalPrice)} ₪`);
   document.getElementById('saleCustomer').value = '';
   document.getElementById('saleCustomerPhone').value = '';
   document.getElementById('saleAnimalType').value = '';
   document.getElementById('saleAnimalQty').value = '1';
+  document.getElementById('saleAnimalPrice').value = '';
+  document.getElementById('saleCageRows').innerHTML = '';
   document.getElementById('saleFoodRows').innerHTML = '';
   document.getElementById('saleFreeRows').innerHTML = '';
   updateSaleTotal();
@@ -954,11 +1094,23 @@ function cancelSale(id){
 }
 function formatFoodItemsList(items){
   if(!items || !items.length) return '';
-  return items.map(f=>`${f.type} ×${f.quantity}`).join(', ');
+  return items.map(f=>`${escHtml(f.type)} ×${f.quantity}`).join(', ');
+}
+function formatCageItemsList(items){
+  if(!items || !items.length) return '';
+  return items.map(c=>`${escHtml(c.type)} ×${c.quantity} (${c.price}₪)`).join(', ');
+}
+function saleItemsSummaryHtml(s){
+  const parts = [];
+  if(s.animalType) parts.push(escHtml(s.animalType)+' ×'+s.animalQty);
+  if(s.cageItems && s.cageItems.length) parts.push(formatCageItemsList(s.cageItems));
+  if(s.foodItems && s.foodItems.length) parts.push(formatFoodItemsList(s.foodItems));
+  if(s.freeItems && s.freeItems.length) parts.push(formatFreeItemsList(s.freeItems));
+  return parts.join(' · ');
 }
 function formatFreeItemsList(items){
   if(!items || !items.length) return '';
-  return items.map(f=>`${f.description||'פריט'}${f.amount?' ('+f.amount+'₪)':''}`).join(', ');
+  return items.map(f=>`${escHtml(f.description||'פריט')}${f.amount?' ('+f.amount+'₪)':''}`).join(', ');
 }
 function renderHistory(){
   const el = document.getElementById('historyList');
@@ -973,8 +1125,9 @@ function renderHistory(){
         <div class="city-last">${formatDate(s.date)}</div>
       </div>
       ${s.customerPhone ? `<div class="order-sub"><a href="tel:${s.customerPhone.replace(/-/g,'')}" style="color:var(--accent-dark);font-weight:700;">${escHtml(s.customerPhone)}</a></div>` : ''}
-      <div class="city-totals">${s.animalType ? escHtml(s.animalType)+' ×'+s.animalQty : ''}${s.foodItems&&s.foodItems.length ? (s.animalType?' · ':'')+formatFoodItemsList(s.foodItems) : ''}${s.freeItems&&s.freeItems.length ? ((s.animalType||(s.foodItems&&s.foodItems.length))?' · ':'')+formatFreeItemsList(s.freeItems) : ''}</div>
-      <div class="city-totals" style="color:var(--accent-dark);font-weight:700;">💰 ${s.totalPrice} ₪${s.cancelled?' · בוטלה':''}</div>
+      <div class="city-totals">${saleItemsSummaryHtml(s)}</div>
+      <div class="city-totals" style="color:var(--accent-dark);font-weight:700;">💰 ${nis2(s.totalPrice)} ₪${s.cancelled?' · בוטלה':''}</div>
+      ${isAdminRole() && !s.cancelled ? (()=>{ const r = saleProductCost(s); return `<div class="city-totals" style="font-size:12.5px;">עלות ${nis2(r.cost)} ₪ · <b style="color:${(s.totalPrice-r.cost)<0?'var(--danger)':'var(--route)'};">רווח ${nis2(s.totalPrice - r.cost)} ₪</b>${r.missing.length?' <span style="color:var(--danger);">(חסרה עלות)</span>':''}</div>`; })() : ''}
       <div class="order-sub">נציג: ${escHtml(s.createdByUsername)}</div>
       ${(isAdminRole() && !s.cancelled) ? `<button class="icon-btn" onclick="cancelSale('${s.id}')" title="בטל מכירה">🗑️ בטל</button>` : ''}
       ${isAdminRole() ? `
@@ -1162,44 +1315,38 @@ const COST_SETTINGS_KEY = 'store-costs'; // עלויות הקנייה, נערכ�
 const VAT_RATE_STORE = 0.18;
 const FREE_SALE_LABEL = 'מכירות בסכום חופשי (אין להן עלות מוצר)';
 let payouts = [];
+// מחירי העלות שלך. אפשר לשנות במסך "מחירון".
 const DEFAULT_COST_MAP = {
-  'תוכון מותאם לאילוף כולל כלוב': { animal:35, cage:14 },
-  '2 תוכונים מותאמים לאילוף כולל כלוב': { animal:65, cage:14 },
-  'קוקטייל כולל כלוב': { animal:120, cage:25 },
-  'קוואקר כולל כלוב': { animal:67, cage:18 },
-  'ארנב כולל כלוב נסורת ואוכל': { animal:55.8, cage:20 },
-  'ארנב ננסי הולנדי ישראלי כולל כלוב נסורת ואוכל': { animal:null, cage:20 },  // cage identical to regular ארנב; purchase cost of the animal itself not yet set - update in admin cost settings
-  'ארנב ננסי הולנדי ישראלי צעיר כולל כלוב נסורת ואוכל': { animal:null, cage:20 },  // same cage as the adult dwarf; purchase cost not yet set
-  'שרקן כולל כלוב נסורת ואוכל': { animal:60.8, cage:20 },
-  '2 אוגרים כולל כלוב': { animal:null, cage:null },
-  '2 תוכונים לא מותאמים לאילוף כולל כלוב': { animal:65, cage:14 },
-  '2 ארנבות כולל כלוב מוגדל': { animal:84, cage:35 },
-  '2 ארנבים ננסי הולנדי ישראלי כולל כלוב מוגדל': { animal:null, cage:35 },  // purchase cost not yet set - update in admin cost settings
-  '2 שרקנים כולל כלוב מוגדל': { animal:94, cage:35 },
-  'חבילת מזון לתוכים (1 יח\')': 3,
-  '3 חבילות מזון לתוכים': 9,
-  '6 חבילות מזון לתוכים': 18,
-  'שק מזון לתוכים (20 ק"ג)': 75,
-  'חבילת מזון למכרסמים (1 יח\')': 2.8,
-  '3 חבילות מזון למכרסמים': 8.4,
-  '6 חבילות מזון למכרסמים': 16.8,
-  'שק מזון למכרסמים (25 ק"ג)': 70,
-  'נסורת פשוטה - 1 יח\'': 2,
-  'נסורת פשוטה - 2 יח\'': 4,
-  'נסורת פשוטה - 4 יח\'': 8,
-  'נסורת איכותית (10 ליטר)': 17,
-  'שק נסורת איכותית (15 ק"ג)': 50,
-  'תא הטלה': null,
-  'כלי אוכל גדול לארנב': null,
-  'כלי אוכל קטן לארנב': null,
-  'מתקן שתייה לארנב 250 מ"ל': null,
-  'מתקן שתייה לארנב 500 מ"ל': null,
-  'כלי אוכל גדול לתוכי': null,
-  'כלי אוכל ענק לתוכי': null,
-  'כלי שתייה קטן': null,
-  'כלי שתייה גדול לתוכי בינוני': null,
-  'כלי שתייה גדול לתוכי': null,
-  'כלי שתייה ענק לתוכי': null
+  // כלובים
+  'כלוב אוגרים (B200)': 35.40,
+  'כלוב לתוכים (A309)': 37.76,
+  'כלוב תוכונים (סיני קטן)': 22.54,
+  'כלוב ארנב ננסי R1': 53.10,
+  'כלוב ארנב ננסי R2': 81.42,
+  'כלוב לקוואקר (A309)': 37.76,
+  'כלוב לקוקטייל (A309)': 37.76,
+  'כלוב על עגלה': 120,
+  'כלוב של אילן': 35,
+  // ציוד ומזון
+  'אספסת - שקית אחת': 2.8,          // חבילה 70 ש"ח / כ-25 שקיות
+  'אספסת - 2 שקיות': 5.6,
+  'נסורת פשוטה - שקית אחת': 1.67,   // חבילה 50 ש"ח / כ-30 שקיות
+  'נסורת פשוטה - 2 שקיות': 3.33,
+  'נסורת איכותית 5 ק"ג': 16,
+  'נסורת איכותית 15 ק"ג': 47,
+  'שקית מזון לתוכים - אחת': 2.19,   // שק 25 ק"ג ב-70 ש"ח / 32 שקיות
+  'שקיות מזון לתוכים - 3': 6.56,
+  'שקית מזון לארנבים - אחת': 2.19,
+  'שקיות מזון לארנבים - 3': 6.56,
+  'שק מזון לתוכים 25 ק"ג': 70,
+  'שק מזון לארנבים 25 ק"ג': 70,
+  'מברשת לארנב': 8,
+  'כלי אוכל לארנב': 8,
+  'מוצץ שתייה לארנב 250 מ"ל': 8.26,
+  'מוצץ שתייה לארנב 500 מ"ל': 17.70,
+  'מתקן שתייה לתוכים 110 מ"ל': 0.8,
+  'מתקן שתייה קטן 50 מ"ל': 0.5,
+  'אבן מינרלים לתוכים': 0.67        // 12 יחידות ב-8 ש"ח
 };
 let costSettings = JSON.parse(JSON.stringify(DEFAULT_COST_MAP));
 async function loadCostSettings(){
@@ -1232,6 +1379,7 @@ function costInputValue(name){
 }
 // עלות המוצרים של מכירה בודדת, וגם אילו פריטים בה אין להם עלות מוגדרת
 function saleProductCost(s){
+  if(typeof s.totalCost === 'number') return { cost: s.totalCost, missing: (s.missingCosts||[]).slice() };
   let cost = 0; const missing = [];
   if(s.animalType){
     const u = unitCostFor(s.animalType);
@@ -1404,10 +1552,11 @@ function monthlyStoreSalesRows(){
   const byMonth = {};
   live.forEach(s=>{
     const m = (s.date||'').slice(0,7) || 'ללא תאריך';
-    if(!byMonth[m]) byMonth[m] = { month:m, count:0, revenue:0, sellers:{} };
+    if(!byMonth[m]) byMonth[m] = { month:m, count:0, revenue:0, cost:0, sellers:{} };
     const b = byMonth[m];
     b.count++;
     b.revenue += (s.totalPrice||0);
+    b.cost += saleProductCost(s).cost;
     const who = s.createdByUsername || 'לא צוין';
     b.sellers[who] = (b.sellers[who]||0) + (s.totalPrice||0);
   });
@@ -1431,6 +1580,7 @@ function toggleSalesMonth(month){
 function saleItemsLabel(s){
   const parts = [];
   if(s.animalType) parts.push(s.animalType + (s.animalQty>1 ? ' x'+s.animalQty : ''));
+  (s.cageItems||[]).forEach(c=>parts.push(c.type + (c.quantity>1 ? ' x'+c.quantity : '')));
   (s.foodItems||[]).forEach(f=>parts.push(f.type + (f.quantity>1 ? ' x'+f.quantity : '')));
   (s.freeItems||[]).forEach(f=>parts.push(f.description || 'פריט ללא תיאור'));
   return parts.length ? parts.join(' · ') : 'ללא פירוט';
@@ -1466,7 +1616,7 @@ function renderMonthlySalesReport(){
   const nis = n => Math.round(n).toLocaleString('he-IL');
   el.innerHTML = '<div class="card">'
     + '<div style="font-weight:800;margin-bottom:4px;">📅 מכירות רגילות לפי חודש</div>'
-    + '<div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">מחזור בלבד. מכירות מבוטלות לא נכללות. לחיצה על חודש פותחת את כל המכירות שבו.</div>'
+    + '<div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">מחזור, הוצאות (עלות המוצרים) ורווח. מכירות מבוטלות לא נכללות. לחיצה על חודש פותחת את כל המכירות שבו.</div>'
     + rows.map(r=>{
         const open = expandedSalesMonths.has(r.month);
         return '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;">'
@@ -1475,12 +1625,14 @@ function renderMonthlySalesReport(){
           + '<div style="font-weight:800;">' + nis(r.revenue) + ' ₪</div>'
         + '</div>'
         + '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">' + r.count + ' מכירות · ממוצע ' + nis(r.revenue/r.count) + ' ₪ למכירה</div>'
+        + '<div style="font-size:12.5px;margin-top:2px;">הוצאות ' + nis(r.cost) + ' ₪ · <b style="color:var(--route);">רווח ' + nis(r.revenue - r.cost) + ' ₪</b></div>'
         + '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">' + Object.keys(r.sellers).map(k=>escHtml(k) + ': ' + nis(r.sellers[k]) + ' ₪').join(' · ') + '</div>'
         + (open ? salesOfMonthHtml(r.month) : '')
       + '</div>';
       }).join('')
     + '<div class="total-price-box" style="text-align:right;margin-top:10px;">'
       + '<div style="font-weight:800;">סה"כ ' + totalCount + ' מכירות · ' + nis(totalRev) + ' ₪</div>'
+      + '<div style="font-size:13px;margin-top:2px;">הוצאות ' + nis(rows.reduce((a,r)=>a+r.cost,0)) + ' ₪ · רווח ' + nis(totalRev - rows.reduce((a,r)=>a+r.cost,0)) + ' ₪</div>'
       + (cancelledCount ? '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + cancelledCount + ' מכירות מבוטלות לא נכללו</div>' : '')
     + '</div>'
   + '</div>';
