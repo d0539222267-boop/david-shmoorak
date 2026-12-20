@@ -891,6 +891,39 @@ window.storage = {
   }
 };
 
+/* ---------- מהירות: טעינה מקבילית + זיכרון של הגרסה האחרונה מהשרת ----------
+   כל בקשה לשרת לוקחת בערך חצי שנייה עד שנייה. לכן:
+   1. prefetchKeys - מושך את כל הנתונים בבת אחת (במקביל) בתחילת הטעינה, במקום אחד אחרי השני.
+      פונקציות ה-load הקיימות לא השתנו: הן פשוט מקבלות את התשובה שכבר הגיעה.
+   2. _kvKnown - זוכר מה השרת החזיר בפעם האחרונה (ערך + מספר גרסה). בשמירה, הניסיון הראשון
+      משתמש בזה במקום לקרוא שוב מהשרת. זה בטוח: הכתיבה נעשית רק אם הגרסה בשרת לא השתנתה
+      (casSet); אם מכשיר אחר שמר בינתיים - הכתיבה נדחית, וקוראים מחדש מהשרת כמו קודם. */
+const _kvPrefetch = {};
+const _kvKnown = {};
+const KV_PREFETCH_MAX_AGE_MS = 20000;
+(function(){
+  const rawGet = window.storage.get.bind(window.storage);
+  window.storage.get = async function(key, shared){
+    const pre = _kvPrefetch[key];
+    let p;
+    if(pre){ delete _kvPrefetch[key]; if(Date.now() - pre.t < KV_PREFETCH_MAX_AGE_MS) p = pre.p; }
+    if(!p) p = rawGet(key, shared);
+    const res = await p;
+    if(res && typeof res.version === 'number' && res.version > 0) _kvKnown[key] = { value: res.value, version: res.version };
+    else delete _kvKnown[key];
+    return res;
+  };
+  window.storage._rawGet = rawGet;
+})();
+function prefetchKeys(keys){
+  keys.forEach(k=>{
+    if(!k || _kvPrefetch[k]) return;
+    const p = window.storage._rawGet(k, true);
+    p.catch(()=>{}); // השגיאה (אם יש) תגיע לפונקציית ה-load שתשתמש בתשובה, כמו קודם
+    _kvPrefetch[k] = { p, t: Date.now() };
+  });
+}
+
 // David's real-world workflow: two staff members already drive to these cities at the end of
 // every workday for unrelated reasons, so an urgent order can be handed to them for pickup there
 // instead of waiting for a scheduled city round. Modeled as pseudo-cities (not real settlements)
@@ -2370,15 +2403,24 @@ function withSaveQueue(key, fn){
 async function casRetryWrite(key, buildFn, maxAttempts){
   maxAttempts = maxAttempts || 8;
   for(let attempt=0; attempt<maxAttempts; attempt++){
-    const res = await window.storage.get(key, true);
+    // ניסיון ראשון: משתמשים בגרסה האחרונה שכבר ידועה לנו מהשרת (חוסך בקשה שלמה). אם היא כבר
+    // לא עדכנית, casSet ידחה את הכתיבה, והניסיון הבא קורא מהשרת כרגיל.
+    const known = attempt === 0 ? _kvKnown[key] : null;
+    const res = known ? known : await window.storage.get(key, true);
     // null (not 0!) specifically means "this key has no row yet" - a real existing row can
     // legitimately be at version 0 (e.g. every pre-existing key right after the version column
     // was first added), and that must still go through the UPDATE path below, not INSERT.
     const remoteVersion = res ? res.version : null;
     const remoteValue = res && res.value ? JSON.parse(res.value) : null;
     const newValue = buildFn(remoteValue);
-    const writeRes = await window.storage.casSet(key, JSON.stringify(newValue), remoteVersion);
-    if(writeRes.ok) return newValue;
+    const newStr = JSON.stringify(newValue);
+    const writeRes = await window.storage.casSet(key, newStr, remoteVersion);
+    if(writeRes && writeRes.ok){
+      if(typeof writeRes.version === 'number' && !writeRes.noVersioning && writeRes.version > (remoteVersion || 0)) _kvKnown[key] = { value: newStr, version: writeRes.version };
+      else delete _kvKnown[key];
+      return newValue;
+    }
+    delete _kvKnown[key];
     // conflict: someone else wrote to this key in between our read and our write - loop and retry
     // with a fresh read. This is expected to be rare (a handful of active reps, not thousands).
   }
@@ -2410,9 +2452,11 @@ function snapshotOrdersMap(list){
 
 async function loadOrders(){
   let fetchFailed = false;
+  let rawOrdersJson = null;
   try{
     const res = await window.storage.get(STORAGE_KEY, true);
     orders = res && res.value ? JSON.parse(res.value) : [];
+    rawOrdersJson = JSON.stringify(orders);
   }catch(e){ orders = []; fetchFailed = true; }
   // NOTE: SEED_ORDERS (below) was one-time bootstrap data used only for the very first launch of
   // this system, before there was any real data in Supabase. It is intentionally NEVER used to
@@ -2433,7 +2477,10 @@ async function loadOrders(){
   // If the initial fetch itself failed, skip the migration-save below - there's nothing real to
   // persist yet, and it would just be a second pointless request. The auto-refresh timer (started
   // either way, right below) will naturally retry within 45 seconds and pick up real data then.
-  if(!fetchFailed) saveOrders(); // persists any migration changes, through the same safe reconcile path
+  // persists any migration changes, through the same safe reconcile path - but only if the
+  // migration actually changed something. Before, this ran on EVERY app open: a full extra
+  // download + upload of the whole order list, which made opening the app (and the first save) slow.
+  if(!fetchFailed && JSON.stringify(orders) !== rawOrdersJson) saveOrders();
   // Without this, a tab that never triggers its own save (e.g. an admin just watching the
   // dashboard) would only ever see whatever existed the moment it first loaded the page - this
   // app has no realtime sync between devices, so we poll instead.
@@ -10069,6 +10116,15 @@ document.getElementById('historySearch').addEventListener('input', renderHistory
 document.getElementById('customerSearchInput').addEventListener('input', renderCustomerSearch);
 
 async function loadAllData(){
+  // מושכים את כל הנתונים מהשרת במקביל (כמה שניות פחות בכל פתיחה). פונקציות ה-load שלמטה רצות
+  // באותו סדר כמו קודם, רק שהתשובות כבר מחכות להן.
+  prefetchKeys([STOCK_KEY, RESTOCK_KEY, AD_PUBLICATIONS_KEY, HOUR_REPORTS_KEY, PAYROLL_EXTRAS_KEY,
+    ADMIN_HOUR_LOGS_KEY, STORAGE_KEY, SPOT_SALES_KEY, COST_SETTINGS_KEY, AUTOMATION_SETTINGS_KEY,
+    ROUND_DEPARTURE_KEY, DEPOT_KEY, TRASH_KEY, EXPENSES_KEY, AUDIT_LOG_KEY, CUSTOM_REMINDERS_KEY,
+    AD_CHANNELS_KEY, AD_CHANNEL_ROTATION_KEY, GEOCODE_OVERRIDES_KEY, STRONG_AD_ROUNDS_KEY,
+    STRONG_AD_CAMPAIGN_KEY, AD_PROFIT_SCHEDULE_KEY, STRONG_AD_ROSTER_KEY, AD_PLACES_KEY,
+    AD_TARGET_CITIES_KEY, AD_LIBRARY_KEY, AD_LIBRARY_CATEGORIES_KEY, AD_MESSAGE_TEMPLATES_KEY,
+    AD_STRONG_MONTHLY_KEY, BLOCKED_CUSTOMERS_KEY, BUG_REPORTS_KEY]);
   await loadStock();
   await loadRestockSettings();
   await loadAdPublications();

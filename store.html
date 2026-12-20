@@ -398,6 +398,38 @@ window.storage = {
   }
 };
 
+/* ---------- מהירות: טעינה מקבילית + זיכרון של הגרסה האחרונה מהשרת ----------
+   כל בקשה לשרת לוקחת בערך חצי שנייה עד שנייה. לכן:
+   1. prefetchKeys - מושך את כל הנתונים בבת אחת (במקביל) בכניסה, במקום אחד אחרי השני.
+   2. _kvKnown - זוכר מה השרת החזיר בפעם האחרונה (ערך + מספר גרסה). בשמירה, הניסיון הראשון
+      משתמש בזה במקום לקרוא שוב מהשרת. זה בטוח: הכתיבה נעשית רק אם הגרסה בשרת לא השתנתה
+      (casSet); אם מכשיר אחר שמר בינתיים - הכתיבה נדחית, וקוראים מחדש מהשרת כמו קודם. */
+const _kvPrefetch = {};
+const _kvKnown = {};
+const KV_PREFETCH_MAX_AGE_MS = 20000;
+(function(){
+  const rawGet = window.storage.get.bind(window.storage);
+  window.storage.get = async function(key, shared){
+    const pre = _kvPrefetch[key];
+    let p;
+    if(pre){ delete _kvPrefetch[key]; if(Date.now() - pre.t < KV_PREFETCH_MAX_AGE_MS) p = pre.p; }
+    if(!p) p = rawGet(key, shared);
+    const res = await p;
+    if(res && typeof res.version === 'number' && res.version > 0 && !_kvVersionColumnMissing) _kvKnown[key] = { value: res.value, version: res.version };
+    else delete _kvKnown[key];
+    return res;
+  };
+  window.storage._rawGet = rawGet;
+})();
+function prefetchKeys(keys){
+  keys.forEach(k=>{
+    if(!k || _kvPrefetch[k]) return;
+    const p = window.storage._rawGet(k, true);
+    p.catch(()=>{}); // השגיאה (אם יש) תגיע לפונקציית ה-load שתשתמש בתשובה, כמו קודם
+    _kvPrefetch[k] = { p, t: Date.now() };
+  });
+}
+
 /* ---------- generic CAS save infrastructure ---------- */
 const _saveQueues = {};
 function withSaveQueue(key, fn){
@@ -409,12 +441,21 @@ function withSaveQueue(key, fn){
 async function casRetryWrite(key, buildFn, maxAttempts){
   maxAttempts = maxAttempts || 8;
   for(let attempt=0; attempt<maxAttempts; attempt++){
-    const res = await window.storage.get(key, true);
+    // ניסיון ראשון: משתמשים בגרסה האחרונה שכבר ידועה לנו מהשרת (חוסך בקשה שלמה). אם היא כבר
+    // לא עדכנית, casSet ידחה את הכתיבה, והניסיון הבא קורא מהשרת כרגיל.
+    const known = attempt === 0 ? _kvKnown[key] : null;
+    const res = known ? known : await window.storage.get(key, true);
     const remoteVersion = res ? res.version : null;
     const remoteValue = res && res.value ? JSON.parse(res.value) : null;
     const newValue = buildFn(remoteValue);
-    const writeRes = await window.storage.casSet(key, JSON.stringify(newValue), remoteVersion);
-    if(writeRes.ok) return newValue;
+    const newStr = JSON.stringify(newValue);
+    const writeRes = await window.storage.casSet(key, newStr, remoteVersion);
+    if(writeRes && writeRes.ok){
+      if(typeof writeRes.version === 'number' && !writeRes.noVersioning && writeRes.version > (remoteVersion || 0)) _kvKnown[key] = { value: newStr, version: writeRes.version };
+      else delete _kvKnown[key];
+      return newValue;
+    }
+    delete _kvKnown[key];
   }
   throw new Error('שמירה נכשלה אחרי כמה ניסיונות (התנגשות עם מכשיר אחר) - key: '+key);
 }
@@ -633,6 +674,8 @@ async function attemptLogin(){
   const errEl = document.getElementById('loginErr');
   const ok = await rpcTrue('store_verify_login', { p_username: username, p_password: password });
   if(!ok){ errEl.textContent = 'שם משתמש או סיסמה שגויים'; errEl.style.display = 'block'; return; }
+  // מושכים במקביל את כל מה שהאפליקציה צריכה, במקום אחד אחרי השני (חוסך כמה שניות בכניסה)
+  prefetchKeys([STORE_USERS_KEY, STORE_PRICES_KEY, STORE_CUSTOM_CATALOG_KEY, STORE_SALES_KEY, VACCINE_MSG_KEY, COST_SETTINGS_KEY, PAYOUTS_KEY]);
   await loadStoreUsers();
   const u = findStoreUser(username);
   if(!u){ errEl.textContent = 'המשתמש לא נמצא ברשימת המשתמשים - פנה/י למנהל הראשי'; errEl.style.display = 'block'; return; }
