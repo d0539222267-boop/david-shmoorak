@@ -189,6 +189,10 @@
 
   <div id="tab-sale">
     <div class="card">
+      <div class="field">
+        <label>תאריך המכירה</label>
+        <input type="date" id="saleDate">
+      </div>
       <div class="row2">
         <div class="field">
           <label>שם לקוח (לא חובה)</label>
@@ -474,6 +478,10 @@ function escHtml(str){
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 function todayStr(){ return new Date().toISOString().slice(0,10); }
+// התאריך של היום לפי השעון בטלפון (ולא לפי שעון UTC), כדי שמכירה אחרי חצות לא תירשם על אתמול
+function localTodayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function resetSaleDate(){ const el=document.getElementById('saleDate'); if(!el) return; const t=localTodayStr(); el.value=t; el.max=t; }
+document.addEventListener('DOMContentLoaded', resetSaleDate);
 function showToast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -1043,6 +1051,9 @@ async function submitSale(){
   if(!b.animalType && b.cageItems.length===0 && b.foodItems.length===0 && b.freeItems.length===0){ showToast('יש לבחור בעל חיים, כלוב, מזון/אביזר, או להוסיף פריט במלל חופשי'); return; }
   if(b.cageItems.some(c=>!c.price)){ showToast('יש לרשום מחיר מכירה לכלוב'); return; }
   if(b.animalType && !b.animalPrice){ showToast('יש לרשום מחיר לבעל החיים'); return; }
+  const saleDateEl = document.getElementById('saleDate');
+  const saleDate = (saleDateEl && saleDateEl.value) ? saleDateEl.value : localTodayStr();
+  if(saleDate > localTodayStr()){ showToast('אי אפשר לרשום מכירה בתאריך עתידי'); return; }
 
   btn.disabled = true;
   const sale = {
@@ -1050,7 +1061,7 @@ async function submitSale(){
     animalType: b.animalType, animalQty: b.animalType ? b.animalQty : 0, animalPrice: b.animalPrice, animalCost: b.animalCost,
     cageItems: b.cageItems, foodItems: b.foodItems, freeItems: b.freeItems,
     totalPrice: b.totalPrice, totalCost: b.totalCost, missingCosts: b.missingCosts,
-    date: todayStr(), createdAt: Date.now(),
+    date: saleDate, createdAt: Date.now(),
     createdByUsername: currentUser ? currentUser.username : '', cancelled: false
   };
   storeSales.push(sale);
@@ -1065,6 +1076,7 @@ async function submitSale(){
   document.getElementById('saleCageRows').innerHTML = '';
   document.getElementById('saleFoodRows').innerHTML = '';
   document.getElementById('saleFreeRows').innerHTML = '';
+  resetSaleDate();
   updateSaleTotal();
   renderHistory();
   btn.disabled = false;
