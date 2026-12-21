@@ -1153,6 +1153,29 @@ function cancelSale(id){
     renderHistory();
   });
 }
+// ביטול הוא רק סימון - המכירה נשארת ברשימה (מעומעמת) עד שמחליטים להחזיר או למחוק לצמיתות.
+function restoreSale(id){
+  if(!isAdminRole()){ showToast('רק מנהל יכול להחזיר מכירה'); return; }
+  const s = storeSales.find(x=>x.id===id);
+  if(!s || !s.cancelled) return;
+  showConfirm('להחזיר את המכירה לפעילות?', async ()=>{
+    s.cancelled = false;
+    await saveStoreSales();
+    showToast('המכירה הוחזרה');
+    renderHistory();
+  });
+}
+function deleteSalePermanently(id){
+  if(!isAdminRole()){ showToast('רק מנהל יכול למחוק'); return; }
+  const s = storeSales.find(x=>x.id===id);
+  if(!s || !s.cancelled) return;
+  showConfirm('למחוק את המכירה לצמיתות? אי אפשר יהיה לשחזר אותה.', async ()=>{
+    storeSales = storeSales.filter(x=>x.id!==id);
+    await saveStoreSales();
+    showToast('המכירה נמחקה לצמיתות');
+    renderHistory();
+  });
+}
 function formatFoodItemsList(items){
   if(!items || !items.length) return '';
   return items.map(f=>`${escHtml(f.type)} ×${f.quantity}`).join(', ');
@@ -1176,7 +1199,12 @@ function formatFreeItemsList(items){
 function renderHistory(){
   const el = document.getElementById('historyList');
   if(!el) return;
-  let list = storeSales.slice().sort((a,b)=>b.createdAt-a.createdAt);
+  // מהחדש לישן לפי תאריך המכירה עצמו (לא לפי מתי הוקלד), ובאותו תאריך - לפי זמן ההקלדה.
+  let list = storeSales.slice().sort((a,b)=>{
+    const da = (a.date||'').slice(0,10), db = (b.date||'').slice(0,10);
+    if(da !== db) return da < db ? 1 : -1;
+    return (b.createdAt||0)-(a.createdAt||0);
+  });
   if(!isAdminRole()) list = list.filter(s=>s.createdByUsername===currentUser.username);
   if(list.length===0){ el.innerHTML = `<div class="empty"><div class="big">🛍️</div>עדיין אין מכירות.</div>`; return; }
   el.innerHTML = list.map(s=>`
@@ -1191,6 +1219,10 @@ function renderHistory(){
       ${isAdminRole() && !s.cancelled ? (()=>{ const r = saleProductCost(s); return `<div class="city-totals" style="font-size:12.5px;">עלות ${nis2(r.cost)} ₪ · <b style="color:${(s.totalPrice-r.cost)<0?'var(--danger)':'var(--route)'};">רווח ${nis2(s.totalPrice - r.cost)} ₪</b>${r.missing.length?' <span style="color:var(--danger);">(חסרה עלות)</span>':''}</div>`; })() : ''}
       <div class="order-sub">נציג: ${escHtml(s.createdByUsername)}</div>
       ${(isAdminRole() && !s.cancelled) ? `<button class="icon-btn" onclick="cancelSale('${s.id}')" title="בטל מכירה">🗑️ בטל</button>` : ''}
+      ${(isAdminRole() && s.cancelled) ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+        <button class="icon-btn" onclick="restoreSale('${s.id}')" title="החזר מכירה">↩️ החזר מכירה</button>
+        <button class="icon-btn" style="color:var(--danger);" onclick="deleteSalePermanently('${s.id}')" title="מחק לצמיתות">❌ מחק לצמיתות</button>
+      </div>` : ''}
       ${isAdminRole() ? `
       <div style="margin-top:6px;">
         <span style="cursor:pointer;text-decoration:underline;color:var(--muted);font-size:12.5px;" onclick="toggleSaleEdit('${s.id}')">✏️ עריכת פרטי לקוח</span>
